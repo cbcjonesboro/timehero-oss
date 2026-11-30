@@ -287,7 +287,7 @@ async function notifyAdministrators(detail: {
     where: { ...holdersWhere(ROLLOVER_SUMMARY_PERMISSIONS), isActive: true },
     select: { id: true },
   })
-  const hours = (minutes: number) => formatDuration(minutes, { unit: 'HOURS', minutesPerDay: 1 })
+  const hours = (minutes: number) => formatDuration(minutes, { minutesPerDay: 0 })
 
   const problems = [
     detail.failures > 0 && `${detail.failures} failed and need attention in the job log`,

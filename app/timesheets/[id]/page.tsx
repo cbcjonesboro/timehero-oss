@@ -6,7 +6,7 @@ import { GridInput, IntentButton } from '@/components/timesheet-fields'
 import { TimesheetStatusBadge } from '@/components/timesheet-table'
 import { requireUser } from '@/lib/authz'
 import { db } from '@/lib/db'
-import { formatDuration } from '@/lib/duration'
+import { formatDuration, formatHoursInput } from '@/lib/duration'
 import { orgSettingsOrThrow } from '@/lib/ledger/policies'
 import { currentStep, mayDecide } from '@/lib/requests/chain'
 import { STEP_STATUS_LABEL, formatLeaveDate, formatTimestamp } from '@/lib/requests/format'
@@ -31,6 +31,9 @@ export const metadata = { title: 'Timesheet · TimeHero' }
 
 const shortDate = (date: Date) =>
   date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })
+const weekday = (date: Date) => date.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' })
+const monthDay = (date: Date) =>
+  date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
 
 export default async function TimesheetPage({ params }: PageProps<'/timesheets/[id]'>) {
   const { id } = await params
@@ -58,10 +61,8 @@ export default async function TimesheetPage({ params }: PageProps<'/timesheets/[
     timeZone: org.timezone,
   })
 
-  // Worked time is always shown in hours; the day length only matters for
-  // the DAYS unit, which a timesheet never uses.
   const minutesPerDay = sheet.employee.standardMinutesPerDay
-  const clock = (minutes: number) => formatDuration(minutes, { unit: 'HOURS', minutesPerDay })
+  const clock = (minutes: number) => formatDuration(minutes, { minutesPerDay })
 
   const own = user.id === sheet.employeeId
   const actsForOthers = can(user, 'MANAGE_TIME_RECORDS')
@@ -87,65 +88,87 @@ export default async function TimesheetPage({ params }: PageProps<'/timesheets/[
       })
     : []
 
+  // The period as a calendar, a week to a row from its first day: a two-week
+  // period is two rows.
+  const weeks: (typeof grid.days)[] = []
+  for (let i = 0; i < grid.days.length; i += 7) weeks.push(grid.days.slice(i, i + 7))
+
   const days = (
-    <ol className="th-card divide-y divide-border">
-      {grid.days.map((day) => (
-        <li
-          key={day.iso}
-          className={`grid items-start gap-2 px-4 py-3 text-sm sm:grid-cols-[8rem_7rem_1fr_6rem] ${day.employed ? '' : 'text-muted'}`}
-        >
-          <div>
-            <p className="font-medium">{shortDate(day.date)}</p>
-            {day.holiday && (
-              <p className="text-xs text-muted">
-                {day.holiday.name} · {clock(day.holiday.minutes)}
-              </p>
-            )}
-            {day.leave.map((l) => (
-              <p key={l.leaveRequestId} className="text-xs text-muted">
-                <Link href={`/requests/${l.leaveRequestId}`} className="hover:text-foreground">
-                  {l.leaveTypeName} · {clock(l.minutes)}
-                </Link>
-              </p>
-            ))}
-            {!day.employed && <p className="text-xs">Not employed</p>}
+    <div className="th-card overflow-hidden">
+      <div className="hidden grid-cols-7 border-b border-border text-center text-xs font-medium text-muted sm:grid">
+        {grid.days.slice(0, 7).map((day) => (
+          <div key={day.iso} className="px-2 py-1.5">
+            {weekday(day.date)}
           </div>
+        ))}
+      </div>
+      {weeks.map((week) => (
+        <ol
+          key={week[0].iso}
+          className="grid grid-cols-1 divide-y divide-border border-b border-border last:border-b-0 sm:grid-cols-7 sm:divide-x sm:divide-y-0"
+        >
+          {week.map((day) => (
+            <li
+              key={day.iso}
+              className={`flex min-w-0 flex-col gap-1.5 p-2 text-sm ${day.employed ? '' : 'bg-border/20 text-muted'}`}
+            >
+              <p className="font-medium">
+                <span className="sm:hidden">{weekday(day.date)}, </span>
+                {monthDay(day.date)}
+              </p>
 
-          {editable && day.employed ? (
-            <>
-              <GridInput
-                name={workedField(day.iso)}
-                label={`Time worked on ${shortDate(day.date)}`}
-                defaultValue={day.worked > 0 ? clock(day.worked) : ''}
-                placeholder="0"
-              />
-              <GridInput
-                name={noteField(day.iso)}
-                label={`Note for ${shortDate(day.date)}`}
-                defaultValue={day.note ?? ''}
-                placeholder="Note (optional)"
-                maxLength={200}
-              />
-            </>
-          ) : (
-            <>
-              <p className="tabular-nums">{day.worked > 0 ? clock(day.worked) : '—'}</p>
-              <p className="text-muted">{day.note}</p>
-            </>
-          )}
+              {editable && day.employed ? (
+                <GridInput
+                  name={workedField(day.iso)}
+                  label={`Time worked on ${shortDate(day.date)}`}
+                  defaultValue={formatHoursInput(day.worked)}
+                  placeholder="0"
+                  hours
+                />
+              ) : (
+                <p className="tabular-nums">{day.worked > 0 ? clock(day.worked) : '—'}</p>
+              )}
 
-          <p className="text-xs tabular-nums sm:pt-2 sm:text-right">
-            {day.overtime > 0 && (
-              <span className="font-medium text-accent">{clock(day.overtime)} overtime</span>
-            )}
-          </p>
-        </li>
+              {day.holiday && (
+                <p className="text-xs text-muted">
+                  {day.holiday.name} · {clock(day.holiday.minutes)}
+                </p>
+              )}
+              {day.leave.map((l) => (
+                <p key={l.leaveRequestId} className="text-xs text-muted">
+                  <Link href={`/requests/${l.leaveRequestId}`} className="hover:text-foreground">
+                    {l.leaveTypeName} · {clock(l.minutes)}
+                  </Link>
+                </p>
+              ))}
+              {!day.employed && <p className="text-xs">Not employed</p>}
+              {day.overtime > 0 && (
+                <p className="text-xs font-medium tabular-nums text-accent">
+                  {clock(day.overtime)} overtime
+                </p>
+              )}
+
+              {editable && day.employed ? (
+                <GridInput
+                  name={noteField(day.iso)}
+                  label={`Note for ${shortDate(day.date)}`}
+                  defaultValue={day.note ?? ''}
+                  placeholder="Note"
+                  maxLength={200}
+                  className="mt-auto"
+                />
+              ) : (
+                day.note && <p className="text-xs text-muted">{day.note}</p>
+              )}
+            </li>
+          ))}
+        </ol>
       ))}
-    </ol>
+    </div>
   )
 
   return (
-    <div className="mx-auto max-w-4xl space-y-8">
+    <div className="mx-auto max-w-5xl space-y-8">
       <div className="space-y-2">
         <p className="text-sm">
           <Link
@@ -226,8 +249,8 @@ export default async function TimesheetPage({ params }: PageProps<'/timesheets/[
           <ConfigForm action={saveTimesheetGrid} successMessage="Saved." className="space-y-4">
             <input type="hidden" name="timesheetId" value={sheet.id} />
             <p className="text-sm text-muted">
-              Enter time as 7h 30m, 7:30 or 7.5, in steps of {org.timesheetIncrementMinutes}{' '}
-              minutes. Leave and holidays are filled in from the calendar and cannot be changed here.
+              Enter the hours worked each day — 7.5 for seven and a half hours — in steps of{' '}
+              {org.timesheetIncrementMinutes} minutes. Leave and holidays are filled in from the calendar and cannot be changed here.
             </p>
             {days}
             {!own && (

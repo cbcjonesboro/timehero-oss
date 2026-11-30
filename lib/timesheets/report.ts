@@ -18,7 +18,13 @@ import { timeliness, timesheetDueDate, type Timeliness } from './due'
 import type { Grid, GridTotals } from './grid'
 
 export type PeriodRow = {
-  employee: { id: string; firstName: string; lastName: string; email: string }
+  employee: {
+    id: string
+    firstName: string
+    lastName: string
+    email: string
+    standardMinutesPerDay: number
+  }
   timesheetId: string | null
   status: 'OPEN' | 'SUBMITTED' | 'APPROVED' | 'REJECTED' | null
   totals: GridTotals | null
@@ -58,7 +64,7 @@ export async function periodReport(payPeriodId: string, now: Date = new Date()) 
       OR: [{ terminationDate: null }, { terminationDate: { gte: period.startDate } }],
       id: { notIn: sheets.map((s) => s.employeeId) },
     },
-    select: { id: true, firstName: true, lastName: true, email: true },
+    select: { id: true, firstName: true, lastName: true, email: true, standardMinutesPerDay: true },
   })
 
   const submitted = await firstSubmissions(sheets.map((s) => s.id))

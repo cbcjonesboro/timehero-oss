@@ -15,6 +15,7 @@ export function GridInput({
   defaultValue,
   placeholder,
   maxLength,
+  hours = false,
   className = '',
 }: {
   name: string
@@ -22,6 +23,8 @@ export function GridInput({
   defaultValue: string
   placeholder?: string
   maxLength?: number
+  /** A number of hours: a numeric keypad, and no browser rounding to a step. */
+  hours?: boolean
   className?: string
 }) {
   const errors = useFieldErrors(name)
@@ -36,6 +39,7 @@ export function GridInput({
         defaultValue={defaultValue}
         placeholder={placeholder}
         maxLength={maxLength}
+        {...(hours ? { type: 'number', min: 0, step: 'any', inputMode: 'decimal' as const } : {})}
         aria-invalid={errors?.length ? true : undefined}
         className="th-input"
       />

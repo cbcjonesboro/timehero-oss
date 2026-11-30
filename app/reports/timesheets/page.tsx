@@ -52,8 +52,8 @@ export default async function TimesheetReportPage({
   const chosen =
     (typeof requested === 'string' && periods.find((p) => p.id === requested)) || periods[0]
   const report = chosen ? await periodReport(chosen.id) : null
-  const clock = (minutes: number) =>
-    formatDuration(minutes, { unit: 'HOURS', minutesPerDay: 1 })
+  const clock = (minutes: number, minutesPerDay: number) =>
+    formatDuration(minutes, { minutesPerDay })
   const scheduleName = new Map(schedules.map((s) => [s.id, s.name]))
 
   const counts = new Map<string, number>()
@@ -180,16 +180,16 @@ export default async function TimesheetReportPage({
                         {r.timeliness && <TimelinessText value={r.timeliness} />}
                       </td>
                       <td className="py-2 pr-4 text-right tabular-nums">
-                        {r.totals ? clock(r.totals.regular) : '—'}
+                        {r.totals ? clock(r.totals.regular, r.employee.standardMinutesPerDay) : '—'}
                       </td>
                       <td className="py-2 pr-4 text-right tabular-nums">
-                        {r.totals ? clock(r.totals.overtime) : '—'}
+                        {r.totals ? clock(r.totals.overtime, r.employee.standardMinutesPerDay) : '—'}
                       </td>
                       <td className="py-2 pr-4 text-right tabular-nums">
-                        {r.totals ? clock(r.totals.holiday) : '—'}
+                        {r.totals ? clock(r.totals.holiday, r.employee.standardMinutesPerDay) : '—'}
                       </td>
                       <td className="py-2 pr-4 text-right tabular-nums">
-                        {r.totals ? clock(r.totals.leave) : '—'}
+                        {r.totals ? clock(r.totals.leave, r.employee.standardMinutesPerDay) : '—'}
                       </td>
                       <td className="py-2 text-right">
                         {r.timesheetId && (

@@ -78,7 +78,7 @@ All durations are **minutes**: 480 is an 8-hour day, 240 half of one.
 | `minimumRequestIncrementMinutes` | Leave is requested in multiples of this |
 | `allowSubIncrementWhenBalanceIsLower` | Lets someone spend a remainder smaller than one increment, so it isn't stranded |
 | `timesheetIncrementMinutes` | Worked time on timesheets is entered in multiples of this |
-| `displayUnit` | `DAYS` or `HOURS` — how balances are shown |
+| `displayUnit` | `DAYS` or `HOURS` — no longer changes how durations are shown (always days and decimal hours) |
 | `compTimeMultiplierBps` | Comp time earned per minute of approved overtime, in basis points: `10000` is 1.0×, `15000` 1.5× |
 | `overtimeWeeklyThresholdMinutes` | Hourly staff's overtime begins above this many minutes in a workweek (`2400` = 40 hours) |
 | `mailFromAddress` | The address email is sent from, or `null` for no email at all. How mail leaves (Graph or SMTP) is the operator's environment, not this file |

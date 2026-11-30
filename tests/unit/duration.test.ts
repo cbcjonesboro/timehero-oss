@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   formatDuration,
+  formatHoursInput,
   incrementOptions,
   isValidIncrement,
   parseDuration,
@@ -16,119 +17,106 @@ const PART = 240
 const hours = { unit: 'HOURS', minutesPerDay: FULL } as const
 const days = { unit: 'DAYS', minutesPerDay: FULL } as const
 
-describe('formatDuration — HOURS', () => {
-  it('renders whole hours without a minutes part', () => {
-    expect(formatDuration(480, hours)).toBe('8h')
-    expect(formatDuration(240, hours)).toBe('4h')
-    expect(formatDuration(60, hours)).toBe('1h')
-    expect(formatDuration(1440, hours)).toBe('24h')
+describe('formatDuration — under a working day', () => {
+  it('renders whole hours', () => {
+    expect(formatDuration(240, hours)).toBe('4 hours')
+    expect(formatDuration(60, hours)).toBe('1 hour')
+    expect(formatDuration(420, hours)).toBe('7 hours')
   })
 
-  it('renders hours and minutes together', () => {
-    expect(formatDuration(450, hours)).toBe('7h 30m')
-    expect(formatDuration(277, hours)).toBe('4h 37m')
-    expect(formatDuration(61, hours)).toBe('1h 1m')
+  it('renders minutes as a decimal of an hour', () => {
+    expect(formatDuration(450, hours)).toBe('7.5 hours')
+    expect(formatDuration(277, hours)).toBe('4.62 hours')
+    expect(formatDuration(45, hours)).toBe('0.75 hours')
+    expect(formatDuration(20, hours)).toBe('0.33 hours')
+    expect(formatDuration(1, hours)).toBe('0.02 hours')
   })
 
-  it('drops the leading "0h" for a sub-hour duration', () => {
-    expect(formatDuration(45, hours)).toBe('45m')
-    expect(formatDuration(1, hours)).toBe('1m')
-    expect(formatDuration(59, hours)).toBe('59m')
-  })
-
-  it('renders zero as "0h"', () => {
-    expect(formatDuration(0, hours)).toBe('0h')
+  it('renders zero as "0 hours"', () => {
+    expect(formatDuration(0, hours)).toBe('0 hours')
   })
 
   it('signs negative ledger entries', () => {
-    expect(formatDuration(-240, hours)).toBe('-4h')
-    expect(formatDuration(-450, hours)).toBe('-7h 30m')
-    expect(formatDuration(-45, hours)).toBe('-45m')
-    expect(formatDuration(-1, hours)).toBe('-1m')
+    expect(formatDuration(-240, hours)).toBe('-4 hours')
+    expect(formatDuration(-450, hours)).toBe('-7.5 hours')
+    expect(formatDuration(-60, hours)).toBe('-1 hour')
   })
 
   it('never renders NaN or Infinity onto a page', () => {
-    expect(formatDuration(Number.NaN, hours)).toBe('0h')
-    expect(formatDuration(Number.POSITIVE_INFINITY, hours)).toBe('0h')
-    expect(formatDuration(Number.NEGATIVE_INFINITY, hours)).toBe('0h')
+    expect(formatDuration(Number.NaN, hours)).toBe('0 hours')
+    expect(formatDuration(Number.POSITIVE_INFINITY, hours)).toBe('0 hours')
+    expect(formatDuration(Number.NEGATIVE_INFINITY, hours)).toBe('0 hours')
   })
 
   it('rounds a stray fraction rather than printing one', () => {
-    expect(formatDuration(90.4, hours)).toBe('1h 30m')
-    expect(formatDuration(-0.2, hours)).toBe('0h')
+    expect(formatDuration(90.4, hours)).toBe('1.5 hours')
+    expect(formatDuration(-0.2, hours)).toBe('0 hours')
   })
 })
 
-describe('formatDuration — DAYS', () => {
-  it('renders clean day counts', () => {
-    expect(formatDuration(480, days)).toBe('1 day')
-    expect(formatDuration(960, days)).toBe('2 days')
-    expect(formatDuration(4800, days)).toBe('10 days')
-    expect(formatDuration(0, days)).toBe('0 days')
+describe('formatDuration — a working day or more', () => {
+  it('renders whole days', () => {
+    expect(formatDuration(480, hours)).toBe('1 day')
+    expect(formatDuration(960, hours)).toBe('2 days')
+    expect(formatDuration(4800, hours)).toBe('10 days')
   })
 
-  it('renders quarter days', () => {
-    expect(formatDuration(120, days)).toBe('0.25 days')
-    expect(formatDuration(240, days)).toBe('0.5 days')
-    expect(formatDuration(360, days)).toBe('0.75 days')
-    expect(formatDuration(600, days)).toBe('1.25 days')
-    expect(formatDuration(1200, days)).toBe('2.5 days')
-  })
-
-  it('trims trailing zeros', () => {
-    expect(formatDuration(720, days)).toBe('1.5 days')
-    expect(formatDuration(720, days)).not.toBe('1.50 days')
-    expect(formatDuration(4800, days)).not.toBe('10.00 days')
-  })
-
-  it('uses the singular only for exactly one day', () => {
-    expect(formatDuration(480, days)).toBe('1 day')
-    expect(formatDuration(-480, days)).toBe('-1 day')
-    expect(formatDuration(960, days)).toBe('2 days')
-    expect(formatDuration(240, days)).toBe('0.5 days')
+  it('renders days and the hours left over', () => {
+    expect(formatDuration(720, hours)).toBe('1 day 4 hours')
+    expect(formatDuration(1200, hours)).toBe('2 days 4 hours')
+    expect(formatDuration(540, hours)).toBe('1 day 1 hour')
+    expect(formatDuration(1010, hours)).toBe('2 days 0.83 hours')
+    expect(formatDuration(990, hours)).toBe('2 days 0.5 hours')
   })
 
   it('signs negative ledger entries', () => {
-    expect(formatDuration(-240, days)).toBe('-0.5 days')
-    expect(formatDuration(-120, days)).toBe('-0.25 days')
-    expect(formatDuration(-1200, days)).toBe('-2.5 days')
+    expect(formatDuration(-480, hours)).toBe('-1 day')
+    expect(formatDuration(-1200, hours)).toBe('-2 days 4 hours')
   })
 
-  it('falls back to hours when the value is not a clean quarter day', () => {
-    expect(formatDuration(160, days)).toBe('2h 40m')
-    expect(formatDuration(277, days)).toBe('4h 37m')
-    expect(formatDuration(60, days)).toBe('1h')
-    expect(formatDuration(-100, days)).toBe('-1h 40m')
+  it('renders the same whatever the display unit', () => {
+    expect(formatDuration(1200, days)).toBe(formatDuration(1200, hours))
+    expect(formatDuration(450, days)).toBe(formatDuration(450, hours))
   })
 
-  it('scales to a part-timer with a 240-minute day', () => {
-    const part = { unit: 'DAYS', minutesPerDay: PART } as const
+  it("counts in the employee's own working day", () => {
+    const part = { minutesPerDay: PART }
     expect(formatDuration(240, part)).toBe('1 day')
-    expect(formatDuration(120, part)).toBe('0.5 days')
-    expect(formatDuration(60, part)).toBe('0.25 days')
-    expect(formatDuration(480, part)).toBe('2 days')
-    // Half an hour is an eighth of this day, so it drops back to hours.
-    expect(formatDuration(30, part)).toBe('30m')
+    expect(formatDuration(120, part)).toBe('2 hours')
+    expect(formatDuration(600, part)).toBe('2 days 2 hours')
+    const odd = { minutesPerDay: 450 }
+    expect(formatDuration(480, odd)).toBe('1 day 0.5 hours')
   })
 
-  it('handles a working day that quarters unevenly', () => {
-    const odd = { unit: 'DAYS', minutesPerDay: 450 } as const
-    expect(formatDuration(450, odd)).toBe('1 day')
-    expect(formatDuration(225, odd)).toBe('0.5 days')
-    // 450 / 4 is 112.5 minutes, which is not a storable quarter.
-    expect(formatDuration(113, odd)).toBe('1h 53m')
-  })
-
-  it('falls back to hours when minutesPerDay is unusable', () => {
-    expect(formatDuration(480, { unit: 'DAYS', minutesPerDay: 0 })).toBe('8h')
-    expect(formatDuration(480, { unit: 'DAYS', minutesPerDay: -480 })).toBe('8h')
-    expect(formatDuration(480, { unit: 'DAYS', minutesPerDay: Number.NaN })).toBe('8h')
-    expect(formatDuration(480, { unit: 'DAYS', minutesPerDay: 0.5 })).toBe('8h')
+  it('stays in hours when minutesPerDay is unusable', () => {
+    expect(formatDuration(1200, { minutesPerDay: 0 })).toBe('20 hours')
+    expect(formatDuration(480, { minutesPerDay: -480 })).toBe('8 hours')
+    expect(formatDuration(480, { minutesPerDay: Number.NaN })).toBe('8 hours')
+    expect(formatDuration(480, { minutesPerDay: 0.5 })).toBe('8 hours')
   })
 
   it('never renders a negative zero', () => {
-    expect(formatDuration(-0, days)).toBe('0 days')
-    expect(formatDuration(-0.1, days)).toBe('0 days')
+    expect(formatDuration(-0, days)).toBe('0 hours')
+    expect(formatDuration(-0.1, days)).toBe('0 hours')
+  })
+})
+
+describe('formatHoursInput', () => {
+  it('renders minutes as a bare number of hours', () => {
+    expect(formatHoursInput(450)).toBe('7.5')
+    expect(formatHoursInput(480)).toBe('8')
+    expect(formatHoursInput(600)).toBe('10')
+    expect(formatHoursInput(20)).toBe('0.33')
+  })
+
+  it('is empty for nothing worked', () => {
+    expect(formatHoursInput(0)).toBe('')
+  })
+
+  it('reads back to the same minutes', () => {
+    for (const minutes of [15, 20, 45, 450, 495, 600]) {
+      expect(parseDuration(formatHoursInput(minutes), { minutesPerDay: FULL })).toBe(minutes)
+    }
   })
 })
 
@@ -153,7 +141,7 @@ describe('parseDuration', () => {
     expect(parse('8 hours')).toBe(480)
     expect(parse('8 hour')).toBe(480)
     expect(parse('8 hrs')).toBe(480)
-    expect(parse('7h 30m')).toBe(450)
+    expect(parse('7.5 hours')).toBe(450)
     expect(parse('7h30')).toBe(450)
     expect(parse('45 mins')).toBe(45)
     expect(parse('45 minutes')).toBe(45)
@@ -234,7 +222,6 @@ describe('parseDuration', () => {
       '+',
       '8x',
       '7h30x',
-      '1 day 4h',
       'NaN',
       'Infinity',
       '1e3',
@@ -480,10 +467,10 @@ describe('incrementOptions', () => {
   it('offers hourly choices up to a full day at a 60-minute increment', () => {
     const options = incrementOptions({ incrementMinutes: 60, minutesPerDay: FULL })
     expect(options).toHaveLength(8)
-    expect(options[0]).toEqual({ minutes: 60, label: '1h' })
-    expect(options[2]).toEqual({ minutes: 180, label: '3h' })
+    expect(options[0]).toEqual({ minutes: 60, label: '1 hour' })
+    expect(options[2]).toEqual({ minutes: 180, label: '3 hours' })
     expect(options[3]).toEqual({ minutes: 240, label: 'Half day' })
-    expect(options[6]).toEqual({ minutes: 420, label: '7h' })
+    expect(options[6]).toEqual({ minutes: 420, label: '7 hours' })
     expect(options.at(-1)).toEqual({ minutes: 480, label: 'Full day' })
   })
 
@@ -501,9 +488,9 @@ describe('incrementOptions', () => {
 
   it('labels the part-timer half day correctly at an hourly increment', () => {
     expect(incrementOptions({ incrementMinutes: 60, minutesPerDay: PART })).toEqual([
-      { minutes: 60, label: '1h' },
+      { minutes: 60, label: '1 hour' },
       { minutes: 120, label: 'Half day' },
-      { minutes: 180, label: '3h' },
+      { minutes: 180, label: '3 hours' },
       { minutes: 240, label: 'Full day' },
     ])
   })
@@ -511,14 +498,14 @@ describe('incrementOptions', () => {
   it('omits a day it cannot reach when the increment does not divide it', () => {
     // 300 does not divide 480, so "Full day" would be an invalid request.
     expect(incrementOptions({ incrementMinutes: 300, minutesPerDay: FULL })).toEqual([
-      { minutes: 300, label: '5h' },
+      { minutes: 300, label: '5 hours' },
     ])
     expect(incrementOptions({ incrementMinutes: 90, minutesPerDay: FULL })).toEqual([
-      { minutes: 90, label: '1h 30m' },
-      { minutes: 180, label: '3h' },
-      { minutes: 270, label: '4h 30m' },
-      { minutes: 360, label: '6h' },
-      { minutes: 450, label: '7h 30m' },
+      { minutes: 90, label: '1.5 hours' },
+      { minutes: 180, label: '3 hours' },
+      { minutes: 270, label: '4.5 hours' },
+      { minutes: 360, label: '6 hours' },
+      { minutes: 450, label: '7.5 hours' },
     ])
   })
 
@@ -526,9 +513,9 @@ describe('incrementOptions', () => {
     expect(
       incrementOptions({ incrementMinutes: 300, minutesPerDay: FULL, maxMinutes: 900 }),
     ).toEqual([
-      { minutes: 300, label: '5h' },
-      { minutes: 600, label: '10h' },
-      { minutes: 900, label: '15h' },
+      { minutes: 300, label: '5 hours' },
+      { minutes: 600, label: '1 day 2 hours' },
+      { minutes: 900, label: '1 day 7 hours' },
     ])
     expect(
       incrementOptions({ incrementMinutes: 240, minutesPerDay: FULL, maxMinutes: 240 }),

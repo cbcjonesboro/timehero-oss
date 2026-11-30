@@ -25,7 +25,7 @@ Because minutes are integers, a balance is exact — it never drifts, and two ba
 | `minimumRequestIncrementMinutes` | Default **240** (half a day). Leave requests and comp-time spending must be a multiple. |
 | `allowSubIncrementWhenBalanceIsLower` | Default `true`. See "Minimum increment" below. |
 | `timesheetIncrementMinutes` | Default **15**. Hourly worked time, separate from the leave increment. |
-| `displayUnit` | `HOURS \| DAYS`. How durations render. Does not affect storage. |
+| `displayUnit` | `HOURS \| DAYS`. No longer changes rendering: every duration shows as days and decimal hours (`2 days 4.5 hours`) counted in the employee's standard day. Kept for now; does not affect storage. |
 | `compTimeMultiplierBps` | Stored as basis points (`10000` = 1.0×) so it stays integer math. Read at final approval of an overtime log; the log records the rate it was banked at. |
 | `overtimeWeeklyThresholdMinutes` | Default **2400** (40h) |
 | `timesheetDueDaysAfterPeriodEnd` | Default **3**. A timesheet is due by the end of this many days after its period's last day, in the org's timezone. Lateness is shown, never enforced, and is judged by the first submission (the earliest approval step). |
