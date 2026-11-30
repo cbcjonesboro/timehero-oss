@@ -117,10 +117,8 @@ export default async function DashboardPage() {
             />
             <Row
               label="Standard day"
-              value={formatDuration(user.standardMinutesPerDay, {
-                unit: 'HOURS',
-                minutesPerDay: user.standardMinutesPerDay,
-              })}
+              // The day itself, so in hours rather than as "1 day".
+              value={formatDuration(user.standardMinutesPerDay, { minutesPerDay: 0 })}
             />
           </dl>
         </section>

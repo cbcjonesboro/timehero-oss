@@ -55,17 +55,17 @@ test('an hourly employee completes a pay period and an administrator exports it'
   const notes = page.getByLabel(/^Note for /)
 
   // Off the 15-minute increment: refused, with the day marked.
-  await worked.nth(0).fill('7h 10m')
+  await worked.nth(0).fill('7.2')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByText('Please correct the highlighted days.')).toBeVisible()
   await expect(page.getByText('Record time worked in steps of 15 minutes.')).toBeVisible()
 
-  await worked.nth(0).fill('7h 30m')
-  await worked.nth(1).fill('8:15')
+  await worked.nth(0).fill('7.5')
+  await worked.nth(1).fill('8.25')
   await notes.nth(1).fill('Stayed late to set up for the fall festival')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByText('Saved.')).toBeVisible()
-  await expect(page.getByRole('definition').filter({ hasText: '15h 45m' }).first()).toBeVisible()
+  await expect(page.getByRole('definition').filter({ hasText: '1 day 7.75 hours' }).first()).toBeVisible()
 
   await page.getByRole('button', { name: 'Save and submit' }).click()
   await expect(page.getByText('Submitted', { exact: true })).toBeVisible()
@@ -84,7 +84,7 @@ test('an hourly employee completes a pay period and an administrator exports it'
   await page.goto('/reports/timesheets')
   const row = page.getByRole('row').filter({ hasText: 'Okafor, Sam' })
   await expect(row).toContainText('Approved')
-  await expect(row).toContainText('15h 45m')
+  await expect(row).toContainText('1 day 7.75 hours')
 
   const href = await page.getByRole('link', { name: 'Summary (.csv)' }).getAttribute('href')
   const csv = await page.request.get(href!)

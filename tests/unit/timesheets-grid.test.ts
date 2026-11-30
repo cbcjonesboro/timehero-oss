@@ -185,7 +185,7 @@ describe('CSV', () => {
   it('exports a row per employee with a column per leave type that appears', () => {
     const rows = periodCsvRows(PERIOD, [
       {
-        employee: { id: '1', firstName: 'Sam', lastName: 'Okafor', email: 's@example.test' },
+        employee: { id: '1', firstName: 'Sam', lastName: 'Okafor', email: 's@example.test', standardMinutesPerDay: 480 },
         status: 'APPROVED',
         timeliness: 'LATE',
         totals: {
@@ -201,7 +201,7 @@ describe('CSV', () => {
         },
       },
       {
-        employee: { id: '2', firstName: 'Jess', lastName: 'Moreau', email: 'j@example.test' },
+        employee: { id: '2', firstName: 'Jess', lastName: 'Moreau', email: 'j@example.test', standardMinutesPerDay: 480 },
         status: null,
         totals: null,
         timeliness: null,

@@ -11,11 +11,15 @@
  * (the increment, the length of a working day) arrives as an argument.
  */
 
-/** Mirrors `OrgSettings.displayUnit`. Affects rendering only, never storage. */
+/**
+ * Mirrors `OrgSettings.displayUnit`. No longer changes how a duration renders —
+ * every duration now reads in days and decimal hours (see formatDuration).
+ */
 export type DisplayUnit = 'HOURS' | 'DAYS'
 
 export type FormatDurationOptions = {
-  unit: DisplayUnit
+  /** Accepted for the callers that still pass it; it does not affect the result. */
+  unit?: DisplayUnit
   /** The employee's `standardMinutesPerDay` — "a day" means nothing without it. */
   minutesPerDay: number
 }
@@ -46,8 +50,8 @@ export type RequestedMinutesResult =
 
 const MINUTES_PER_HOUR = 60
 
-/** A day is rendered in quarters, so this is the finest DAYS-mode granularity. */
-const DAY_FRACTION_DENOMINATOR = 4
+/** Hours are shown to two decimals at most: 7h 20m is "7.33 hours". */
+const HOUR_DECIMALS = 2
 
 function isPositiveInt(value: number): boolean {
   return Number.isInteger(value) && value > 0
@@ -56,56 +60,48 @@ function isPositiveInt(value: number): boolean {
 /**
  * Formats signed minutes for a human.
  *
- * DAYS mode renders only values that land on a clean quarter of the given
- * working day (0, ¼, ½, ¾, 1, 1¼, …). Anything else falls back to the HOURS
- * rendering: a leave balance of 160 minutes on an 8-hour day is "2h 40m", not
- * "0.333 days". Quarters are the cutoff because a quarter-day is the smallest
- * slice anyone schedules around, and every repeating decimal starts below it —
- * a rounded "0.3 days" would be a lie about an employee's balance, and we would
- * rather change units than change the number.
+ * Anything shorter than the given working day is hours, with minutes as a
+ * decimal of an hour: 450 minutes is "7.5 hours", 45 is "0.75 hours". A full
+ * working day or more is whole days and the hours left over: on an 8-hour day,
+ * 1200 minutes is "2 days 4 hours" and 480 is "1 day". Two decimals is close
+ * enough that parseDuration reads the text back to the exact minute.
  */
 export function formatDuration(minutes: number, opts: FormatDurationOptions): string {
   // A render must never throw or print NaN on a page, so coerce defensively.
   // Storage is integer minutes; a fraction here means a caller bug upstream.
-  // `|| 0` also folds away -0, which would otherwise print as "-0 days".
+  // `|| 0` also folds away -0, which would otherwise print as "-0 hours".
   const total = (Number.isFinite(minutes) ? Math.round(minutes) : 0) || 0
+  const sign = total < 0 ? '-' : ''
+  const abs = Math.abs(total)
 
-  if (opts.unit === 'DAYS') {
-    const days = formatAsDays(total, opts.minutesPerDay)
-    if (days !== null) return days
-  }
+  // Without a sensible working day there are no days to count in.
+  const perDay = isPositiveInt(opts.minutesPerDay) ? opts.minutesPerDay : 0
+  if (perDay === 0 || abs < perDay) return `${sign}${hoursText(abs)}`
 
-  return formatAsHours(total)
+  const days = Math.floor(abs / perDay)
+  const rest = abs % perDay
+  const dayText = `${days} ${days === 1 ? 'day' : 'days'}`
+
+  return rest === 0 ? `${sign}${dayText}` : `${sign}${dayText} ${hoursText(rest)}`
 }
 
-function formatAsDays(minutes: number, minutesPerDay: number): string | null {
-  if (!isPositiveInt(minutesPerDay)) return null
-
-  // Tested with integer modulo rather than on the quotient, so the decision is
-  // never at the mercy of a floating-point division.
-  if ((minutes * DAY_FRACTION_DENOMINATOR) % minutesPerDay !== 0) return null
-
-  const days = minutes / minutesPerDay
-  // Two decimals is exactly enough for quarters; trim so we never show "1.50".
-  const text = days.toFixed(2).replace(/\.?0+$/, '')
-
-  return `${text} ${Math.abs(days) === 1 ? 'day' : 'days'}`
+function hoursText(minutes: number): string {
+  // Two decimals, trimmed so a whole hour is never "8.00".
+  const text = (minutes / MINUTES_PER_HOUR).toFixed(HOUR_DECIMALS).replace(/\.?0+$/, '')
+  return `${text} ${text === '1' ? 'hour' : 'hours'}`
 }
 
-function formatAsHours(minutes: number): string {
-  const sign = minutes < 0 ? '-' : ''
-  const abs = Math.abs(minutes)
-  const hours = Math.floor(abs / MINUTES_PER_HOUR)
-  const rest = abs % MINUTES_PER_HOUR
-
-  // "45m" rather than "0h 45m", but plain zero still reads as a duration.
-  if (hours === 0 && rest !== 0) return `${sign}${rest}m`
-  if (rest === 0) return `${sign}${hours}h`
-
-  return `${sign}${hours}h ${rest}m`
+/**
+ * Minutes as a plain number of hours for an input box: 450 is "7.5". Empty for
+ * zero, so an untouched day shows its placeholder.
+ */
+export function formatHoursInput(minutes: number): string {
+  if (!Number.isFinite(minutes) || minutes === 0) return ''
+  return (minutes / MINUTES_PER_HOUR).toFixed(HOUR_DECIMALS).replace(/\.?0+$/, '')
 }
 
 const DAYS_INPUT = /^(\d+(?:\.\d+)?)\s*(?:d|days?)$/
+const DAYS_HOURS_INPUT = /^(\d+)\s*(?:d|days?)\s+(\d+(?:\.\d+)?)\s*h(?:rs?|ours?)?$/
 const CLOCK_INPUT = /^(\d+):(\d{1,2})$/
 const HOURS_INPUT = /^(\d+(?:\.\d+)?)\s*h(?:rs?|ours?)?\s*(?:(\d+(?:\.\d+)?)\s*(?:m(?:ins?|inutes?)?)?)?$/
 const MINUTES_INPUT = /^(\d+(?:\.\d+)?)\s*m(?:ins?|inutes?)?$/
@@ -146,6 +142,14 @@ function parseUnsigned(body: string, minutesPerDay: number): number | null {
     // "7:75" is a typo, not 8h15m — refuse rather than guess.
     if (mins >= MINUTES_PER_HOUR) return null
     return toMinutes(Number(clock[1]) * MINUTES_PER_HOUR + mins)
+  }
+
+  const daysHours = DAYS_HOURS_INPUT.exec(body)
+  if (daysHours) {
+    if (!isPositiveInt(minutesPerDay)) return null
+    return toMinutes(
+      Number(daysHours[1]) * minutesPerDay + Number(daysHours[2]) * MINUTES_PER_HOUR,
+    )
   }
 
   const days = DAYS_INPUT.exec(body)
@@ -288,5 +292,5 @@ function optionLabel(minutes: number, minutesPerDay: number): string {
     if (minutes * 2 === minutesPerDay) return 'Half day'
   }
 
-  return formatDuration(minutes, { unit: 'HOURS', minutesPerDay })
+  return formatDuration(minutes, { minutesPerDay })
 }

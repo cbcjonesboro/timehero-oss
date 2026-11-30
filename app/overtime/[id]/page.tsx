@@ -48,7 +48,7 @@ export default async function OvertimeLogPage({ params }: PageProps<'/overtime/[
   })
 
   const minutesPerDay = log.employee.standardMinutesPerDay
-  const clock = (minutes: number) => formatDuration(minutes, { unit: 'HOURS', minutesPerDay })
+  const clock = (minutes: number) => formatDuration(minutes, { minutesPerDay })
   const show = (minutes: number) => formatDuration(minutes, { unit: org.displayUnit, minutesPerDay })
 
   const own = user.id === log.employeeId

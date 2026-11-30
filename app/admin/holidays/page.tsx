@@ -105,7 +105,7 @@ function HolidayList({
           <div className="flex items-center gap-3">
             <span className="text-muted">
               {/* Hours: a holiday is the same length for everyone, and "a day" is not. */}
-              {formatDuration(h.minutes, { unit: 'HOURS', minutesPerDay: 1 })}
+              {formatDuration(h.minutes, { minutesPerDay: 0 })}
             </span>
             <ActionButton
               action={deleteHoliday.bind(null, h.id)}

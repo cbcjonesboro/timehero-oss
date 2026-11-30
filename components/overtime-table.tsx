@@ -27,7 +27,7 @@ export function OvertimeTable({
   if (logs.length === 0) return <p className="text-sm text-muted">{empty}</p>
 
   const worked = (l: OvertimeListItem) =>
-    formatDuration(l.minutes, { unit: 'HOURS', minutesPerDay: l.employee.standardMinutesPerDay })
+    formatDuration(l.minutes, { minutesPerDay: l.employee.standardMinutesPerDay })
   const banked = (l: OvertimeListItem) =>
     l.earnedMinutes === null
       ? '—'

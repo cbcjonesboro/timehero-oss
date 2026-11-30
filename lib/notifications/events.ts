@@ -74,7 +74,9 @@ export async function describeSubject(subject: Subject, client: Client = db): Pr
         where: { id: subject.id },
         select: { employeeId: true, date: true, minutes: true, employee: { select: person } },
       })
-      const amount = formatDuration(l.minutes, { unit: 'HOURS', minutesPerDay: 1 })
+      const amount = formatDuration(l.minutes, {
+        minutesPerDay: l.employee.standardMinutesPerDay,
+      })
       const day = formatLeaveDate(l.date)
       return {
         requesterId: l.employeeId,
