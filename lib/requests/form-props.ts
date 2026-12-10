@@ -8,59 +8,73 @@
  * the same choices.
  */
 
-import { addDays, todayIn } from '@/lib/accrual/dates'
+import { addDays, todayIn } from "@/lib/accrual/dates";
 import { db } from '@/lib/db'
-import { incrementOptions } from '@/lib/duration'
-import { balancesAsOf } from '@/lib/ledger/balance'
-import { accruableBy, orgSettingsOrThrow } from '@/lib/ledger/policies'
-import { GENERATE_MONTHS_AHEAD } from '@/lib/payperiods/sync'
+import { incrementOptions } from "@/lib/duration";
+import { leaveSummariesFor } from "@/lib/dashboard/queries";
+import { orgSettingsOrThrow } from "@/lib/ledger/policies";
+import { GENERATE_MONTHS_AHEAD } from "@/lib/payperiods/sync";
 
-import { MAX_REQUEST_DAYS } from './schema'
+import { MAX_REQUEST_DAYS } from "./schema";
 
-const iso = (date: Date) => date.toISOString().slice(0, 10)
+const iso = (date: Date) => date.toISOString().slice(0, 10);
 
-export async function leaveFormProps(employee: {
-  id: string
-  employmentType: 'HOURLY' | 'SALARIED_EXEMPT'
-  standardMinutesPerDay: number
-}) {
-  const org = await orgSettingsOrThrow()
-  const today = todayIn(org.timezone)
+export async function leaveFormProps(
+  employee: {
+    id: string;
+    employmentType: "HOURLY" | "SALARIED_EXEMPT";
+    standardMinutesPerDay: number;
+  },
+  opts: { amending?: boolean } = {},
+) {
+  const org = await orgSettingsOrThrow();
+  const today = todayIn(org.timezone);
   const latest = new Date(
     Date.UTC(
       today.getUTCFullYear(),
       today.getUTCMonth() + GENERATE_MONTHS_AHEAD,
       today.getUTCDate(),
     ),
-  )
+  );
 
-  const [types, balances, holidays] = await Promise.all([
-    db.leaveType.findMany({
-      where: { isActive: true },
-      select: { id: true, name: true, accruableBy: true },
-      orderBy: { sortOrder: 'asc' },
-    }),
-    balancesAsOf(employee.id, today),
+  const [summaries, holidays] = await Promise.all([
+    // The dashboard's own figures, so the dropdown cannot disagree with it.
+    leaveSummariesFor(
+      employee,
+      {
+        benefitYearStartMonth: org.benefitYearStartMonth,
+        benefitYearStartDay: org.benefitYearStartDay,
+      },
+      today,
+    ),
     db.holiday.findMany({
       // Past dates are requestable — sick leave is often recorded after the
       // fact — so the calendar reaches back a year as well as forward.
       where: { date: { gte: addDays(today, -366), lte: latest } },
       select: { date: true, name: true },
     }),
-  ])
+  ]);
 
   // Comp time and anything else the employee cannot hold is not offered
-  // (rule 4); the server refuses it too.
-  const leaveTypes = types
-    .filter((t) => accruableBy(t.accruableBy, employee.employmentType))
-    .map((t) => ({ id: t.id, name: t.name, balanceMinutes: balances.get(t.id) ?? 0 }))
+  // (rule 4); leaveSummariesFor leaves it out, and the server refuses it too.
+  // What is offered is what is still unscheduled: the balance less approved
+  // leave booked ahead and requests awaiting approval. When amending, those
+  // include the request being amended, so the plain balance is shown instead.
+  const leaveTypes = summaries.map((t) => ({
+    id: t.id,
+    name: t.name,
+    balanceMinutes: opts.amending
+      ? t.balanceMinutes
+      : t.balanceMinutes - t.bookedMinutes - t.pendingMinutes,
+  }));
 
   const options = incrementOptions({
     incrementMinutes: org.minimumRequestIncrementMinutes,
     minutesPerDay: employee.standardMinutesPerDay,
-  })
+  });
   const fullDay =
-    options.find((o) => o.minutes === employee.standardMinutesPerDay) ?? options[options.length - 1]
+    options.find((o) => o.minutes === employee.standardMinutesPerDay) ??
+    options[options.length - 1];
 
   return {
     leaveTypes,
@@ -68,12 +82,13 @@ export async function leaveFormProps(employee: {
     defaultMinutes: fullDay?.minutes ?? 0,
     minutesPerDay: employee.standardMinutesPerDay,
     incrementMinutes: org.minimumRequestIncrementMinutes,
-    allowSubIncrementWhenBalanceIsLower: org.allowSubIncrementWhenBalanceIsLower,
+    allowSubIncrementWhenBalanceIsLower:
+      org.allowSubIncrementWhenBalanceIsLower,
     displayUnit: org.displayUnit,
     workWeekDays: org.workWeekDays,
     holidays: Object.fromEntries(holidays.map((h) => [iso(h.date), h.name])),
     today: iso(today),
     latest: iso(latest),
     maxDays: MAX_REQUEST_DAYS,
-  }
+  };
 }

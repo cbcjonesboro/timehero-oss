@@ -42,7 +42,7 @@ export default async function AmendRequestPage({ params }: PageProps<'/requests/
   if (!request || request.employeeId === admin.id) notFound()
   if (request.status !== 'PENDING' && request.status !== 'APPROVED') notFound()
 
-  const props = await leaveFormProps(request.employee)
+  const props = await leaveFormProps(request.employee, { amending: true })
   const start = iso(request.days[0].date)
   const end = iso(request.days[request.days.length - 1].date)
   const minutes: Record<string, number> = {}
