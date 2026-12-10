@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildHeatmap, groupUses, intensity } from '@/lib/history/heatmap'
+import { buildHeatmap, groupUses, intensity, requestsByDate } from '@/lib/history/heatmap'
 
 import { d } from './support/accrual'
 
@@ -96,5 +96,20 @@ describe('intensity', () => {
     expect(intensity(600, 480)).toBe(1)
     expect(intensity(0, 480)).toBe(0)
     expect(intensity(240, 0)).toBe(0)
+  })
+})
+
+describe('requestsByDate', () => {
+  it('lists each request once per date, in the order given', () => {
+    const byDate = requestsByDate([
+      { date: d('2026-05-22'), requestId: 'a' },
+      { date: d('2026-05-22'), requestId: 'b' },
+      { date: d('2026-05-22'), requestId: 'a' },
+      { date: d('2026-05-23'), requestId: 'b' },
+    ])
+
+    expect(byDate.get('2026-05-22')).toEqual(['a', 'b'])
+    expect(byDate.get('2026-05-23')).toEqual(['b'])
+    expect(byDate.get('2026-05-24')).toBeUndefined()
   })
 })

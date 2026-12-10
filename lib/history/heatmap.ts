@@ -64,6 +64,23 @@ export function groupUses(
   )
 }
 
+/**
+ * Which requests cover each date, in the order given, so a square can name
+ * the request behind it and link to it.
+ */
+export function requestsByDate(
+  days: readonly { date: Date; requestId: string }[],
+): Map<string, string[]> {
+  const byDate = new Map<string, string[]>()
+  for (const day of days) {
+    const key = isoDay(day.date)
+    const ids = byDate.get(key) ?? []
+    if (!ids.includes(day.requestId)) ids.push(day.requestId)
+    byDate.set(key, ids)
+  }
+  return byDate
+}
+
 export function buildHeatmap(
   range: { start: Date; end: Date },
   uses: ReadonlyMap<string, readonly HeatmapUse[]>,

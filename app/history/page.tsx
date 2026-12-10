@@ -13,8 +13,8 @@ import { requireUser } from '@/lib/authz'
 import { db } from '@/lib/db'
 import { formatDuration } from '@/lib/duration'
 import { parseHistoryFilters } from '@/lib/history/filters'
-import { buildHeatmap, groupUses } from '@/lib/history/heatmap'
-import { approvedDaysFor } from '@/lib/history/queries'
+import { buildHeatmap, groupUses, requestsByDate } from '@/lib/history/heatmap'
+import { approvedDaysFor, approvedRequestDetailsFor } from '@/lib/history/queries'
 import { orgSettingsOrThrow } from '@/lib/ledger/policies'
 import { filterHref } from '@/lib/requests/filters'
 import { formatLeaveDate } from '@/lib/requests/format'
@@ -24,7 +24,12 @@ export const metadata = { title: 'History · TimeHero' }
 export default async function HistoryPage({ searchParams }: PageProps<'/history'>) {
   const user = await requireUser()
   const filters = parseHistoryFilters(await searchParams)
-  const [org, days] = await Promise.all([orgSettingsOrThrow(), approvedDaysFor(user.id)])
+  const [org, days, details] = await Promise.all([
+    orgSettingsOrThrow(),
+    approvedDaysFor(user.id),
+    approvedRequestDetailsFor(user.id),
+  ])
+  const requests = new Map(details.map((request) => [request.id, request]))
 
   const today = todayIn(org.timezone)
   const startMonth = org.benefitYearStartMonth
@@ -59,6 +64,7 @@ export default async function HistoryPage({ searchParams }: PageProps<'/history'
   const href = (change: Record<string, string | number | undefined>) =>
     filterHref('/history', filters, change)
   const uses = groupUses(matching)
+  const requestIdsByDate = requestsByDate(matching)
 
   const totals = [...types.values()]
     .map((type) => ({
@@ -131,6 +137,9 @@ export default async function HistoryPage({ searchParams }: PageProps<'/history'
                 minutesPerDay={user.standardMinutesPerDay}
                 today={today}
                 show={show}
+                requests={requests}
+                requestIdsByDate={requestIdsByDate}
+                timezone={org.timezone}
               />
             </div>
           )
