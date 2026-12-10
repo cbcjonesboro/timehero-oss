@@ -8,7 +8,7 @@
  * deleted so nothing is sent there again.
  */
 
-import webpush, { WebPushError } from 'web-push'
+import { sendNotification, setVapidDetails, WebPushError } from 'web-push'
 
 import { env, isPushConfigured } from '@/lib/env'
 
@@ -24,7 +24,7 @@ let configured = false
 
 function configure() {
   if (configured) return
-  webpush.setVapidDetails(env.VAPID_SUBJECT!, env.VAPID_PUBLIC_KEY!, env.VAPID_PRIVATE_KEY!)
+  setVapidDetails(env.VAPID_SUBJECT!, env.VAPID_PUBLIC_KEY!, env.VAPID_PRIVATE_KEY!)
   configured = true
 }
 
@@ -52,7 +52,7 @@ export async function sendPush(
   }
 
   try {
-    await webpush.sendNotification(
+    await sendNotification(
       { endpoint: target.endpoint, keys: { p256dh: target.p256dh, auth: target.auth } },
       JSON.stringify(payload),
       { TTL: TTL_SECONDS, urgency: 'normal', timeout: TIMEOUT_MS },
