@@ -201,7 +201,7 @@ export function LeaveRequestForm(props: Props) {
         >
           {props.leaveTypes.map((t) => (
             <option key={t.id} value={t.id}>
-              {t.name} — {show(t.balanceMinutes)} available today
+              {t.name} — {show(t.balanceMinutes)} unscheduled
             </option>
           ))}
         </select>
