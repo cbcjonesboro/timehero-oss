@@ -1,6 +1,9 @@
 import { toUtcDay } from '@/lib/accrual/dates'
 import { intensity, type Heatmap } from '@/lib/history/heatmap'
-import { formatLeaveDate } from '@/lib/requests/format'
+import type { RequestDetail } from '@/lib/history/queries'
+import { formatDateSpan, formatLeaveDate, formatTimestamp } from '@/lib/requests/format'
+
+import { HeatmapDay, type HeatmapRequestCard } from './heatmap-day'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 /** Row labels on alternate weekdays, as GitHub does, so they stay legible. */
@@ -25,6 +28,9 @@ export function LeaveHeatmap({
   minutesPerDay,
   today,
   show,
+  requests,
+  requestIdsByDate,
+  timezone,
 }: {
   heatmap: Heatmap
   summary: string
@@ -32,8 +38,29 @@ export function LeaveHeatmap({
   minutesPerDay: number
   today: Date
   show: (minutes: number) => string
+  requests: ReadonlyMap<string, RequestDetail>
+  requestIdsByDate: ReadonlyMap<string, readonly string[]>
+  timezone: string
 }) {
   const todayDay = toUtcDay(today)
+
+  const cardFor = (id: string, scheduled: boolean): HeatmapRequestCard | null => {
+    const request = requests.get(id)
+    if (!request) return null
+    const type = types.get(request.leaveTypeId)
+    return {
+      id,
+      typeName: type?.name ?? 'Leave',
+      colorHex: type?.colorHex,
+      dates: formatDateSpan(request.dates),
+      amount: show(request.totalMinutes),
+      scheduled,
+      requested: request.submittedAt ? formatTimestamp(request.submittedAt, timezone) : null,
+      approvals: request.approvals.map(
+        (a) => `Approved ${formatTimestamp(a.at, timezone)}${a.by ? ` by ${a.by}` : ''}`,
+      ),
+    }
+  }
 
   return (
     // Right-to-left on the scroller only, so a grid wider than a phone opens
@@ -85,27 +112,48 @@ export function LeaveHeatmap({
                     .join(', ')}${scheduled ? ' (scheduled)' : ''}`
                 : formatLeaveDate(cell.date)
 
+              const className = `rounded-[2px] ${color ? '' : 'bg-border/70'} ${
+                day === todayDay ? 'ring-1 ring-foreground' : ''
+              }`
+              const style = {
+                gridRow: weekday + 2,
+                gridColumn: w + 2,
+                // Leave still to come is drawn hollow, in its type's color.
+                ...(color && scheduled ? { border: `2px solid ${color}` } : {}),
+                ...(color && !scheduled
+                  ? {
+                      backgroundColor: color,
+                      opacity: 0.35 + 0.65 * intensity(cell.minutes, minutesPerDay),
+                    }
+                  : {}),
+              }
+
+              const cards = (requestIdsByDate.get(cell.iso) ?? []).flatMap((id) => {
+                const card = cardFor(id, scheduled)
+                return card ? [card] : []
+              })
+              if (cell.minutes > 0 && cards.length > 0) {
+                return (
+                  <HeatmapDay
+                    key={cell.iso}
+                    cards={cards}
+                    label={title}
+                    iso={cell.iso}
+                    minutes={cell.minutes}
+                    className={className}
+                    style={style}
+                  />
+                )
+              }
+
               return (
                 <span
                   key={cell.iso}
                   title={title}
                   data-date={cell.iso}
                   data-minutes={cell.minutes || undefined}
-                  className={`rounded-[2px] ${color ? '' : 'bg-border/70'} ${
-                    day === todayDay ? 'ring-1 ring-foreground' : ''
-                  }`}
-                  style={{
-                    gridRow: weekday + 2,
-                    gridColumn: w + 2,
-                    // Leave still to come is drawn hollow, in its type's color.
-                    ...(color && scheduled ? { border: `2px solid ${color}` } : {}),
-                    ...(color && !scheduled
-                      ? {
-                          backgroundColor: color,
-                          opacity: 0.35 + 0.65 * intensity(cell.minutes, minutesPerDay),
-                        }
-                      : {}),
-                  }}
+                  className={className}
+                  style={style}
                 />
               )
             }),

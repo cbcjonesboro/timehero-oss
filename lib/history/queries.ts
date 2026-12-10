@@ -30,3 +30,51 @@ export async function approvedDaysFor(employeeId: string) {
 }
 
 export type TakenDay = Awaited<ReturnType<typeof approvedDaysFor>>[number]
+
+/**
+ * What the history hover card says about each approved request: when it was
+ * asked for, and who approved it when. Steps that were skipped or still
+ * pending are left out — only a decision someone made is worth showing.
+ */
+export async function approvedRequestDetailsFor(employeeId: string) {
+  const requests = await db.leaveRequest.findMany({
+    where: { employeeId, status: 'APPROVED' },
+    select: {
+      id: true,
+      leaveTypeId: true,
+      totalMinutes: true,
+      submittedAt: true,
+      resolvedAt: true,
+      days: { select: { date: true }, orderBy: { date: 'asc' } },
+      steps: {
+        where: { status: 'APPROVED', decidedAt: { not: null } },
+        orderBy: { step: 'asc' },
+        select: {
+          decidedAt: true,
+          decidedBy: { select: { firstName: true, lastName: true } },
+        },
+      },
+    },
+  })
+
+  return requests.map((request) => ({
+    id: request.id,
+    leaveTypeId: request.leaveTypeId,
+    totalMinutes: request.totalMinutes,
+    submittedAt: request.submittedAt,
+    resolvedAt: request.resolvedAt,
+    dates: request.days.map((day) => day.date),
+    approvals: request.steps.flatMap((step) =>
+      step.decidedAt
+        ? [
+            {
+              at: step.decidedAt,
+              by: step.decidedBy ? `${step.decidedBy.firstName} ${step.decidedBy.lastName}` : null,
+            },
+          ]
+        : [],
+    ),
+  }))
+}
+
+export type RequestDetail = Awaited<ReturnType<typeof approvedRequestDetailsFor>>[number]
