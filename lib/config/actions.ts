@@ -341,6 +341,51 @@ export async function saveLeavePolicy(
 }
 
 /**
+ * Deletes a leave policy that nothing has ever used. One that an employee is
+ * or was assigned to, or that an employee type pre-fills, is kept: assignments
+ * are how a past accrual is explained (docs/DATA-MODEL.md). The administrator
+ * is told to untick Active instead, which retires it with its history intact.
+ */
+export async function deleteLeavePolicy(
+  leavePolicyId: string,
+  _previousState?: ActionResult | null,
+  _formData?: FormData,
+): Promise<ActionResult> {
+  try {
+    const actor = await requirePermissionOrThrow('MANAGE_POLICIES')
+
+    const before = await db.leavePolicy.findUnique({
+      where: { id: leavePolicyId },
+      include: { _count: { select: { assignments: true, typeDefaults: true } } },
+    })
+    if (!before) return fail('That policy no longer exists.')
+
+    const { _count, ...row } = before
+    if (_count.assignments > 0 || _count.typeDefaults > 0) {
+      return fail(
+        'This policy has been assigned to employees or is an employee type default, so it is kept for their history. Untick Active to retire it instead.',
+      )
+    }
+
+    // The foreign keys are the backstop if an assignment lands after the check.
+    await db.leavePolicy.delete({ where: { id: leavePolicyId } })
+
+    await writeAudit({
+      actorId: actor.id,
+      action: 'leavePolicy.delete',
+      entityType: 'LeavePolicy',
+      entityId: leavePolicyId,
+      before: row,
+    })
+
+    revalidatePath('/admin/leave-policies')
+    return { ok: true }
+  } catch (error) {
+    return handle(error)
+  }
+}
+
+/**
  * Assigns an employee to a policy. An employee may hold only one active
  * policy per leave type at a time, which the database cannot express, so it
  * is enforced here: an overlapping assignment for the same type is rejected.
