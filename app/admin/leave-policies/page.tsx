@@ -1,9 +1,9 @@
 import Link from 'next/link'
 
 import { FIRST_YEAR_LABELS, LeavePolicyFields, METHOD_LABELS } from '@/components/config-fields'
-import { ConfigForm, SubmitButton } from '@/components/form'
+import { ActionButton, ConfigForm, SubmitButton } from '@/components/form'
 import { requirePermission } from '@/lib/authz'
-import { saveLeavePolicy } from '@/lib/config/actions'
+import { deleteLeavePolicy, saveLeavePolicy } from '@/lib/config/actions'
 import { db } from '@/lib/db'
 import { formatDuration } from '@/lib/duration'
 
@@ -18,7 +18,7 @@ export default async function LeavePoliciesPage() {
       orderBy: [{ leaveType: { sortOrder: 'asc' } }, { name: 'asc' }],
       include: {
         leaveType: { select: { name: true, colorHex: true } },
-        _count: { select: { assignments: true } },
+        _count: { select: { assignments: true, typeDefaults: true } },
       },
     }),
     db.leaveType.findMany({
@@ -77,6 +77,15 @@ export default async function LeavePoliciesPage() {
                 <Link href={`/admin/leave-policies/${p.id}`} className="text-sm text-accent hover:underline">
                   Edit<span className="sr-only"> {p.leaveType.name} {p.name}</span>
                 </Link>
+                {p._count.assignments === 0 && p._count.typeDefaults === 0 && (
+                  <ActionButton
+                    action={deleteLeavePolicy.bind(null, p.id)}
+                    label="Delete"
+                    pendingLabel="Deleting…"
+                    variant="danger"
+                    confirmLabel="Confirm delete"
+                  />
+                )}
               </li>
             ))}
           </ul>
