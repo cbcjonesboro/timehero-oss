@@ -1,5 +1,8 @@
-import { Checkbox, ConfigForm, Field, SubmitButton } from '@/components/form'
+import { ActionButton, Checkbox, ConfigForm, Field, SubmitButton } from '@/components/form'
+import { Logo } from '@/components/logo'
 import { requirePermission } from '@/lib/authz'
+import { removeLogo, saveLogo } from '@/lib/branding/actions'
+import { logoInfo } from '@/lib/branding/queries'
 import { updateOrgSettings } from '@/lib/config/actions'
 import { WEEKDAYS } from '@/lib/config/schema'
 import { db } from '@/lib/db'
@@ -13,6 +16,7 @@ const MONTHS = [
 
 export default async function SettingsPage() {
   await requirePermission('MANAGE_SETTINGS')
+  const logo = await logoInfo()
   const [settings, compTypes] = await Promise.all([
     db.orgSettings.findUnique({ where: { id: 1 } }),
     // Only types hourly staff cannot hold may receive comp (rule 4).
@@ -284,6 +288,36 @@ export default async function SettingsPage() {
 
         <SubmitButton label="Save settings" />
       </ConfigForm>
+
+      <section className="space-y-4 border-t border-border pt-8">
+        <h2 className="text-lg font-semibold">Logo</h2>
+        <p className="text-sm text-muted">
+          Shown in the header in place of the name TimeHero. PNG or JPEG, up to 512 KB; a wide
+          image on a transparent or white background works best.
+        </p>
+        {logo && <Logo src={logo.src} alt={logo.alt} className="h-20" />}
+        <ConfigForm action={saveLogo} successMessage="Logo saved.">
+          <Field label="Image file" name="logo">
+            <input
+              id="logo"
+              name="logo"
+              type="file"
+              accept="image/png,image/jpeg"
+              required
+              className="th-input"
+            />
+          </Field>
+          <SubmitButton label="Upload logo" />
+        </ConfigForm>
+        {logo && (
+          <ActionButton
+            action={removeLogo}
+            label="Remove logo"
+            variant="danger"
+            confirmLabel="Confirm remove"
+          />
+        )}
+      </section>
     </div>
   )
 }

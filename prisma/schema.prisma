@@ -208,6 +208,17 @@ model OrgSettings {
   @@map("org_settings")
 }
 
+/// The organization's logo, shown in place of the product name. One row, kept
+/// apart from OrgSettings so the image is not read with every setting.
+model OrgLogo {
+  id          Int    @id @default(1)
+  contentType String
+  data        Bytes
+  updatedAt   DateTime @updatedAt @db.Timestamptz
+
+  @@map("org_logo")
+}
+
 model Department {
   id   String @id @default(cuid())
   name String @unique

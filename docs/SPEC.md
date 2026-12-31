@@ -81,6 +81,12 @@ A single formula covers everyone: the grant lands on `max(benefit year start, hi
 
 Changing 120 to any other number, or switching a policy to proration, is an admin settings edit with no code change.
 
+### Logo
+
+Whoever manages settings may upload a logo (PNG or JPEG, up to 512 KB). It
+replaces the product name in the header, and can be removed again. It is stored
+in the database, not in the repository.
+
 ### Retiring and deleting configuration
 
 Departments, employee types, leave types and leave policies can each be retired
