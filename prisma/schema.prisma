@@ -89,6 +89,8 @@ enum AccrualMethod {
   /// Spread across the year's pay periods, computed from a cumulative target
   /// so the year-end total is exact. See docs/DATA-MODEL.md.
   PER_PAY_PERIOD
+  /// A twelfth of the allotment on the first of each month.
+  MONTHLY
 }
 
 /// What a new hire receives in the benefit year they are hired.

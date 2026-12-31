@@ -28,6 +28,7 @@ import { periodContaining, type PayScheduleInput } from '@/lib/payperiods/genera
 import { addDays, benefitYearContaining, fromUtcDay, isSameDay, toUtcDay } from './dates'
 import { expireLots } from './expiry'
 import { grantLump } from './grant'
+import { accrueMonth } from './monthly'
 import { accruePayPeriod } from './period'
 import { runRollover } from './rollover'
 import type {
@@ -131,6 +132,12 @@ export function projectEntries(args: ProjectionArgs): ExistingEntry[] {
       // if a run was missed — so anything due on or before today counts.
       const grant = grantLump(employee, policy, year)
       if (grant && toUtcDay(grant.effectiveDate) <= toUtcDay(day)) add(grant)
+    }
+
+    if (policy?.method === 'MONTHLY') {
+      // As the daily job does, including catching up a month already begun.
+      const accrual = accrueMonth({ employee, policy, benefitYear: year, asOf: day, entries: ledger })
+      if (accrual) add(accrual)
     }
 
     if (policy?.method === 'PER_PAY_PERIOD' && schedule) {

@@ -64,10 +64,12 @@ Both conditions are required. Without the second, someone holding 7130 minutes c
 
 ## Accrual
 
-Each employee is assigned a **LeavePolicy** per leave type. Two methods:
+Each employee is assigned a **LeavePolicy** per leave type. Three methods:
 
 - **`ANNUAL_LUMP`** — the full annual allotment is granted as one entry dated the first day of the benefit year, alongside any rollover from the prior year.
 - **`PER_PAY_PERIOD`** — the annual allotment spread across the year's periods, granted on each period's end date. Since it rarely divides evenly, each grant is computed from a cumulative target so the year-end total lands exactly on the allotment — see DATA-MODEL.md.
+
+- **`MONTHLY`** — a twelfth of the annual allotment on the first of each month. Someone who becomes eligible part-way through a month earns their first share on the first of the next; with `firstYearGrant = PRORATE` they also earn, on that day, the fraction of the month still to come. Every month is worth the same, so a mid-year hire earns only the months that remain. A lump grant already made this year counts against it, so switching a policy mid-year never grants twice.
 
 An assignment may override the policy's allotment (e.g. a 15-year staffer on the standard PTO policy at 200h instead of 120h).
 

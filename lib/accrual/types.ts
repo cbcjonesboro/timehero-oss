@@ -23,7 +23,7 @@ export type LedgerEntryKind =
   | 'COMP_EARNED'
   | 'ADJUSTMENT'
 
-export type AccrualMethod = 'ANNUAL_LUMP' | 'PER_PAY_PERIOD'
+export type AccrualMethod = 'ANNUAL_LUMP' | 'PER_PAY_PERIOD' | 'MONTHLY'
 export type FirstYearGrant = 'FULL_AFTER_WAITING' | 'PRORATE' | 'NONE'
 export type CapBasis = 'NONE' | 'UNLIMITED' | 'FIXED_MINUTES' | 'EMPLOYEE_DAYS'
 export type EmploymentType = 'HOURLY' | 'SALARIED_EXEMPT'

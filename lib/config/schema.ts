@@ -9,7 +9,7 @@ import { z } from 'zod'
  */
 
 export const PAY_SCHEDULE_TYPES = ['WEEKLY', 'BIWEEKLY', 'SEMI_MONTHLY', 'MONTHLY'] as const
-export const ACCRUAL_METHODS = ['ANNUAL_LUMP', 'PER_PAY_PERIOD'] as const
+export const ACCRUAL_METHODS = ['ANNUAL_LUMP', 'PER_PAY_PERIOD', 'MONTHLY'] as const
 export const FIRST_YEAR_GRANTS = ['FULL_AFTER_WAITING', 'PRORATE', 'NONE'] as const
 export const ACCRUABLE_BY = ['ALL', 'HOURLY_ONLY', 'EXEMPT_ONLY'] as const
 export const CAP_BASES = ['NONE', 'UNLIMITED', 'FIXED_MINUTES', 'EMPLOYEE_DAYS'] as const
