@@ -8,7 +8,7 @@ export const metadata = { title: 'Add employee · TimeHero' }
 
 export default async function NewEmployeePage() {
   const user = await requirePermission('MANAGE_EMPLOYEES')
-  const [departments, paySchedules, employeeTypes, accessRoles] = await Promise.all([
+  const [departments, paySchedules, employeeTypes, accessRoles, workWeeks] = await Promise.all([
     db.department.findMany({
       where: { isActive: true },
       orderBy: { name: 'asc' },
@@ -30,6 +30,7 @@ export default async function NewEmployeePage() {
           select: { id: true, name: true },
         })
       : undefined,
+    db.workWeek.findMany({ orderBy: { name: 'asc' }, select: { id: true, name: true } }),
   ])
 
   return (
@@ -38,6 +39,7 @@ export default async function NewEmployeePage() {
       <EmployeeForm
         action={createEmployee}
         departments={departments}
+        workWeeks={workWeeks}
         paySchedules={paySchedules}
         employeeTypes={employeeTypes}
         accessRoles={accessRoles}

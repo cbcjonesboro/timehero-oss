@@ -85,7 +85,13 @@ export async function leaveFormProps(
     allowSubIncrementWhenBalanceIsLower:
       org.allowSubIncrementWhenBalanceIsLower,
     displayUnit: org.displayUnit,
-    workWeekDays: org.workWeekDays,
+    workWeekDays:
+      (
+        await db.employee.findUniqueOrThrow({
+          where: { id: employee.id },
+          select: { workWeek: { select: { days: true } } },
+        })
+      ).workWeek?.days ?? org.workWeekDays,
     holidays: Object.fromEntries(holidays.map((h) => [iso(h.date), h.name])),
     today: iso(today),
     latest: iso(latest),

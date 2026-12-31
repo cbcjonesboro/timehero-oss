@@ -15,7 +15,14 @@ export const NOTIFICATION_TYPES = [
   'TIMESHEET_DUE',
   'TIMESHEET_OVERDUE',
   'ROLLOVER_SUMMARY',
+  'HOLIDAY_COMP',
 ] as const satisfies readonly NotificationType[]
+
+/**
+ * Types with no organization-wide switch of their own: holiday comp is already
+ * switched by `OrgSettings.holidayCompFrom`. Each person's choice still applies.
+ */
+export const ALWAYS_ENABLED_TYPES: readonly NotificationType[] = ['HOLIDAY_COMP']
 
 /** Who is sent the year-end rollover summary: whoever runs the jobs or corrects the ledger. */
 export const ROLLOVER_SUMMARY_PERMISSIONS: readonly Permission[] = ['MANAGE_JOBS', 'MANAGE_LEDGER']
@@ -40,6 +47,10 @@ export const NOTIFICATION_LABELS: Record<
   TIMESHEET_OVERDUE: {
     label: 'Timesheet overdue',
     description: 'Your timesheet is past its due date and not yet submitted.',
+  },
+  HOLIDAY_COMP: {
+    label: 'Holiday comp time',
+    description: 'Comp time was added for a holiday outside your work week.',
   },
   ROLLOVER_SUMMARY: {
     label: 'Year-end rollover',
@@ -73,7 +84,9 @@ export function channelsFor(args: {
   /** The recipient takes one digest a day instead of approval emails. */
   approvalDigest: boolean
 }): Channels | null {
-  if (!args.enabledTypes.includes(args.type)) return null
+  if (!args.enabledTypes.includes(args.type) && !ALWAYS_ENABLED_TYPES.includes(args.type)) {
+    return null
+  }
 
   const preference = args.preference ?? DEFAULT_PREFERENCE
   const push = args.pushAvailable && preference.push

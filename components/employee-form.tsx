@@ -15,6 +15,7 @@ export type EmployeeFormValues = {
   hireDate: string
   terminationDate: string
   departmentId: string
+  workWeekId: string
   payScheduleId: string
   employeeTypeId: string
   standardMinutesPerDay: number
@@ -24,6 +25,7 @@ export type EmployeeFormValues = {
 type Props = {
   action: FormAction
   departments: { id: string; name: string }[]
+  workWeeks?: { id: string; name: string }[]
   paySchedules?: { id: string; name: string }[]
   employeeTypes?: { id: string; name: string; employmentType: 'HOURLY' | 'SALARIED_EXEMPT' }[]
   /**
@@ -46,6 +48,7 @@ type Props = {
 export function EmployeeForm({
   action,
   departments,
+  workWeeks = [],
   paySchedules = [],
   employeeTypes = [],
   accessRoles,
@@ -223,6 +226,22 @@ export function EmployeeForm({
             {departments.map((d) => (
               <option key={d.id} value={d.id}>
                 {d.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+
+        <Field label="Work week" name="workWeekId" errors={errors.workWeekId}>
+          <select
+            id="workWeekId"
+            name="workWeekId"
+            defaultValue={defaults?.workWeekId ?? ''}
+            className="th-input"
+          >
+            <option value="">Default</option>
+            {workWeeks.map((w) => (
+              <option key={w.id} value={w.id}>
+                {w.name}
               </option>
             ))}
           </select>

@@ -66,6 +66,8 @@ See `docs/AUTH-PLAN.md` for how these fit together.
 
 **OrgLogo** — `contentType`, `data`, `updatedAt`. At most one row.
 
+**WorkWeek** — `name`, `days` (ISO weekdays). `Employee.workWeekId` is optional.
+
 **Department** — `name`, `isActive`, `defaultApprovalChain` (relation). A retired department is not offered for new choices.
 
 **ApprovalChainStep** — `employeeId`, `step` (int, 1-based), `approverId`. Unique on `(employeeId, step)`.

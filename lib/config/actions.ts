@@ -20,6 +20,7 @@ import {
   orgSettingsInput,
   payScheduleInput,
   rolloverRuleInput,
+  workWeekInput,
 } from './schema'
 
 export type { ActionResult }
@@ -103,6 +104,89 @@ export async function updateOrgSettings(
         after: changed.after,
       })
     }
+
+    revalidatePath('/admin/settings')
+    return { ok: true }
+  } catch (error) {
+    return handle(error)
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Work weeks
+// ---------------------------------------------------------------------------
+
+export async function saveWorkWeek(
+  workWeekId: string | null,
+  _previousState: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  try {
+    const actor = await requirePermissionOrThrow('MANAGE_SETTINGS')
+
+    const parsed = parseForm(workWeekInput, formData)
+    if (!parsed.success) {
+      return fail('Please correct the errors below.', parsed.error.flatten().fieldErrors)
+    }
+    const data = { name: parsed.data.name, days: parsed.data.workWeekDays }
+
+    await db.$transaction(async (tx) => {
+      const before = workWeekId
+        ? await tx.workWeek.findUniqueOrThrow({ where: { id: workWeekId } })
+        : undefined
+      const after = workWeekId
+        ? await tx.workWeek.update({ where: { id: workWeekId }, data })
+        : await tx.workWeek.create({ data })
+      await writeAudit(
+        {
+          actorId: actor.id,
+          action: workWeekId ? 'workWeek.update' : 'workWeek.create',
+          entityType: 'WorkWeek',
+          entityId: after.id,
+          before,
+          after,
+        },
+        tx,
+      )
+    })
+
+    revalidatePath('/admin/settings')
+    return { ok: true }
+  } catch (error) {
+    return handle(error, 'A work week with that name already exists.')
+  }
+}
+
+export async function deleteWorkWeek(
+  workWeekId: string,
+  _previousState?: ActionResult | null,
+  _formData?: FormData,
+): Promise<ActionResult> {
+  try {
+    const actor = await requirePermissionOrThrow('MANAGE_SETTINGS')
+
+    const before = await db.workWeek.findUnique({
+      where: { id: workWeekId },
+      include: { _count: { select: { employees: true } } },
+    })
+    if (!before) return fail('That work week no longer exists.')
+    if (before._count.employees > 0) {
+      return fail('People are still on this work week. Move them to another first.')
+    }
+
+    await db.$transaction(async (tx) => {
+      await tx.workWeek.delete({ where: { id: workWeekId } })
+      await writeAudit(
+        {
+          actorId: actor.id,
+          action: 'workWeek.delete',
+          entityType: 'WorkWeek',
+          entityId: workWeekId,
+          before,
+        },
+        tx,
+      )
+    })
 
     revalidatePath('/admin/settings')
     return { ok: true }

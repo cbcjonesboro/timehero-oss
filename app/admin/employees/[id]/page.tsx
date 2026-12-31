@@ -34,7 +34,7 @@ export default async function EditEmployeePage({
   const { id } = await params
   const { created } = await searchParams
 
-  const [employee, departments, paySchedules, policies, candidates, employeeTypes, accessRoles] = await Promise.all([
+  const [employee, departments, paySchedules, policies, candidates, employeeTypes, accessRoles, workWeeks] = await Promise.all([
     db.employee.findUnique({
       where: { id },
       include: {
@@ -90,6 +90,7 @@ export default async function EditEmployeePage({
           select: { id: true, name: true },
         })
       : undefined,
+    db.workWeek.findMany({ orderBy: { name: 'asc' }, select: { id: true, name: true } }),
   ])
 
   if (!employee) notFound()
@@ -158,6 +159,7 @@ export default async function EditEmployeePage({
       <EmployeeForm
         action={updateThisEmployee}
         departments={departments}
+        workWeeks={workWeeks}
         paySchedules={paySchedules}
         employeeTypes={employeeTypes}
         // Nobody changes their own access, so their own record shows it read-only.
@@ -173,6 +175,7 @@ export default async function EditEmployeePage({
           hireDate: toDateInput(employee.hireDate),
           terminationDate: toDateInput(employee.terminationDate),
           departmentId: employee.departmentId ?? '',
+          workWeekId: employee.workWeekId ?? '',
           payScheduleId: employee.payScheduleId ?? '',
           employeeTypeId: employee.employeeTypeId ?? '',
           standardMinutesPerDay: employee.standardMinutesPerDay,

@@ -75,6 +75,17 @@ An assignment may override the policy's allotment (e.g. a 15-year staffer on the
 
 The benefit year is org-wide: a configurable start month/day. Ours is the calendar year, but a fiscal year such as July 1 is a settings change.
 
+### Work weeks and holiday comp
+
+The organization has a default working week, and may name others for staff whose
+days differ. A person's record says which they follow.
+
+With holiday comp switched on (a start date in Settings), a holiday that falls
+outside a person's work week banks the holiday's hours as comp time, for exempt
+staff only. It is added automatically by the daily accrual job, expires like
+other comp, and the person is notified. Changing or removing a holiday afterwards
+does not take the time back; an administrator adjusts the ledger.
+
 ### New hires
 
 A policy's `firstYearGrant` setting decides what someone gets in their hire year: the full allotment once a waiting period ends, a prorated share, or nothing until the next year. **Our rule is the full allotment, 120 days after the start date** — `FULL_AFTER_WAITING` with `waitingPeriodDays = 120`.

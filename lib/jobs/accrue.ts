@@ -37,6 +37,7 @@ import { entriesByLeaveType, writeEntries } from '@/lib/ledger/entries'
 import { orgSettingsOrThrow, subjectsForAccrual } from '@/lib/ledger/policies'
 import type { PayScheduleInput } from '@/lib/payperiods/generate'
 
+import { awardHolidayComp } from './holiday-comp'
 import { describeFailure, throwIfFailures, type JobOutcome, type JobRunContext } from './runner'
 
 export async function runAccrual(asOf: Date, run: JobRunContext): Promise<JobOutcome> {
@@ -160,6 +161,10 @@ export async function runAccrual(asOf: Date, run: JobRunContext): Promise<JobOut
     }
   }
 
+  const holidayComp = await awardHolidayComp(asOf, run)
+  entriesCreated += holidayComp.created
+  failures.push(...holidayComp.failures)
+
   throwIfFailures('employee accrual(s)', failures)
 
   return {
@@ -172,7 +177,8 @@ export async function runAccrual(asOf: Date, run: JobRunContext): Promise<JobOut
       employeesOnAPerPeriodPolicyWithNoPaySchedule: unscheduled.size,
       // A gap between proposed and created is the idempotency key doing its
       // job, not a failure — it is what a second run looks like.
-      skippedAsAlreadyWritten: lumpGrants + periodAccruals - entriesCreated,
+      holidayCompGranted: holidayComp.created,
+      skippedAsAlreadyWritten: lumpGrants + periodAccruals + holidayComp.created - entriesCreated,
     },
   }
 }

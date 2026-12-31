@@ -4,7 +4,7 @@ import { db } from '@/lib/db'
 import { env, isPushConfigured } from '@/lib/env'
 import { mailTransport } from '@/lib/mail'
 import { updateNotificationSettings } from '@/lib/notifications/actions'
-import { NOTIFICATION_LABELS, NOTIFICATION_TYPES } from '@/lib/notifications/channels'
+import { ALWAYS_ENABLED_TYPES, NOTIFICATION_LABELS, NOTIFICATION_TYPES } from '@/lib/notifications/channels'
 import { orgSettingsOrThrow } from '@/lib/ledger/policies'
 
 export const metadata = { title: 'Notifications · Administration · TimeHero' }
@@ -99,7 +99,7 @@ export default async function NotificationSettingsPage() {
             A notification switched off here is not sent to anyone, by any channel. Each person
             chooses push and email for the rest on their own Notifications page.
           </p>
-          {NOTIFICATION_TYPES.map((type) => (
+          {NOTIFICATION_TYPES.filter((type) => !ALWAYS_ENABLED_TYPES.includes(type)).map((type) => (
             <Checkbox
               key={type}
               name={`type_${type}`}
