@@ -2,6 +2,7 @@ import Link from 'next/link'
 
 import { FilterChips } from '@/components/filter-chips'
 import { RequestTable } from '@/components/request-table'
+import { todayIn } from '@/lib/accrual/dates'
 import { requireUser } from '@/lib/authz'
 import { db } from '@/lib/db'
 import { orgSettingsOrThrow } from '@/lib/ledger/policies'
@@ -84,6 +85,7 @@ export default async function MyRequestsPage({ searchParams }: PageProps<'/reque
       <RequestTable
         requests={requests}
         unit={org.displayUnit}
+        cancellableAfter={todayIn(org.timezone)}
         empty={
           filtered
             ? 'No requests match these filters.'

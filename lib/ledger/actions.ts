@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 
+import { reportError } from '@/lib/alerts'
 import { writeAudit } from '@/lib/audit'
 import { ForbiddenError, requirePermissionOrThrow } from '@/lib/authz'
 import { db } from '@/lib/db'
@@ -117,6 +118,7 @@ export async function createAdjustment(
   } catch (error) {
     if (error instanceof ForbiddenError) return fail(error.message)
     console.error(error)
+    void reportError(error)
     return fail('Something went wrong. Please try again.')
   }
 }

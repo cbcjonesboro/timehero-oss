@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
+import { reportError } from '@/lib/alerts'
 import { AccessError, assertFullAdministratorRemains, assertSomeoneManagesAccess } from '@/lib/access/service'
 import { diff, writeAudit } from '@/lib/audit'
 import { ForbiddenError, requirePermissionOrThrow, type CurrentUser } from '@/lib/authz'
@@ -48,6 +49,7 @@ function handle(error: unknown): Failure {
     }
   }
   console.error(error)
+  void reportError(error)
   return fail('Something went wrong. Please try again.')
 }
 

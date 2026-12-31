@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 
+import { reportError } from '@/lib/alerts'
 import { ForbiddenError, getCurrentUser } from '@/lib/authz'
 import type { ActionResult } from '@/lib/employees/actions'
 import { deliverSoon } from '@/lib/notifications/after'
@@ -38,6 +39,7 @@ function handle(error: unknown): ActionResult {
   if (error instanceof RequestError) return fail(error.message, error.fieldErrors)
   if (error instanceof ForbiddenError) return fail(error.message)
   console.error(error)
+  void reportError(error)
   return fail('Something went wrong. Please try again.')
 }
 

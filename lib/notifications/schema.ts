@@ -39,6 +39,14 @@ export const notificationSettingsInput = z.preprocess(
       .optional()
       .transform((v) => (v ? v : null))
       .pipe(z.union([z.null(), z.email('Enter an email address, or leave it blank.')])),
+    /** Who hears of failures. Blank tells nobody. */
+    alertEmail: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .optional()
+      .transform((v) => (v ? v : null))
+      .pipe(z.union([z.null(), z.email('Enter an email address, or leave it blank.')])),
     notificationTypesEnabled: z.array(z.enum(NOTIFICATION_TYPES)),
     approvalReminderAfterDays: wholeNumber('Days before reminders', 0, 365),
     approvalReminderIntervalHours: wholeNumber('Hours between reminders', 1, 24 * 30),

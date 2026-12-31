@@ -38,7 +38,8 @@ export const NOTIFICATION_LABELS: Record<
   },
   REQUEST_DECIDED: {
     label: 'Decisions',
-    description: 'Your request, overtime log or timesheet was approved, denied or sent back.',
+    description:
+      'Your request, overtime log or timesheet was approved, denied or sent back, or leave you approve was cancelled.',
   },
   TIMESHEET_DUE: {
     label: 'Timesheet due',

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 
+import { reportError } from '@/lib/alerts'
 import { diff, writeAudit } from '@/lib/audit'
 import { ForbiddenError, requirePermissionOrThrow } from '@/lib/authz'
 import { db } from '@/lib/db'
@@ -41,6 +42,7 @@ function handle(error: unknown, duplicateMessage?: string): ActionResult {
     }
   }
   console.error(error)
+  void reportError(error)
   return fail('Something went wrong. Please try again.')
 }
 

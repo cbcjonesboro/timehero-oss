@@ -10,3 +10,10 @@
 export async function register() {
   if (process.env.NEXT_RUNTIME === 'nodejs') await import('./instrumentation-node')
 }
+
+/** Server errors nothing caught are emailed to whoever watches for problems. */
+export async function onRequestError(error: unknown) {
+  if (process.env.NEXT_RUNTIME !== 'nodejs') return
+  const { reportError } = await import('./lib/alerts')
+  await reportError(error)
+}

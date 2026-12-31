@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { headers } from 'next/headers'
 import { z } from 'zod'
 
+import { reportError } from '@/lib/alerts'
 import { diff, writeAudit } from '@/lib/audit'
 import { ForbiddenError, getCurrentUser, requirePermissionOrThrow } from '@/lib/authz'
 import { db } from '@/lib/db'
@@ -21,6 +22,7 @@ function fail(error: string, fieldErrors?: Record<string, string[]>): ActionResu
 function handle(error: unknown): ActionResult {
   if (error instanceof ForbiddenError) return fail(error.message)
   console.error(error)
+  void reportError(error)
   return fail('Something went wrong. Please try again.')
 }
 

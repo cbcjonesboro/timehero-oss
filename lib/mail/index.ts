@@ -17,6 +17,7 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
+import { EMAIL_PROBLEM, clearProblem, recordProblem } from '@/lib/alerts'
 import { env, entraIssuerTenant } from '@/lib/env'
 
 export type Mail = { to: string; subject: string; text: string }
@@ -61,6 +62,17 @@ export async function sendMail(mail: Mail): Promise<void> {
     )
   }
 
+  try {
+    await deliver(from, mail)
+  } catch (error) {
+    // Kept for the dashboard banner: an email cannot report that email is down.
+    await recordProblem(EMAIL_PROBLEM, error instanceof Error ? error.message : String(error))
+    throw error
+  }
+  await clearProblem(EMAIL_PROBLEM)
+}
+
+async function deliver(from: string, mail: Mail): Promise<void> {
   switch (mailTransport()) {
     case 'smtp': {
       const { createTransport } = await import('nodemailer')
@@ -103,8 +115,8 @@ export async function sendMail(mail: Mail): Promise<void> {
   }
 }
 
-/** The tenant Graph sends from: the connected directory's, else the sign-in issuer's. */
-async function graphTenant(): Promise<string> {
+/** The tenant Graph acts in: the connected directory's, else the sign-in issuer's. */
+export async function graphTenant(): Promise<string> {
   const { db } = await import('@/lib/db')
   const connection = await db.directoryConnection.findUnique({
     where: { provider: 'MICROSOFT' },

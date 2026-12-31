@@ -188,6 +188,18 @@ model OrgSettings {
   /// credentials) stays in the environment, with the operator.
   mailFromAddress String?
 
+  // --- Shared calendar -----------------------------------------------------
+
+  /// The mailbox whose calendar shows approved leave. Null posts nothing.
+  calendarMailbox  String?
+  /// A calendar within that mailbox by name; null is its main calendar.
+  calendarName     String?
+  /// Requests with a day on or after this are posted.
+  calendarPostFrom DateTime? @db.Date
+
+  /// Who is emailed when something fails, and shown a banner when email does.
+  alertEmail String?
+
   /// The notification types switched on for everyone. One that is off is
   /// not created at all — no push, no email, nothing in the list.
   notificationTypesEnabled NotificationType[] @default([APPROVAL_WAITING, REQUEST_DECIDED, TIMESHEET_DUE, TIMESHEET_OVERDUE, ROLLOVER_SUMMARY])
@@ -1293,4 +1305,32 @@ model NotificationDigest {
 
   @@unique([employeeId, date])
   @@map("notification_digests")
+}
+
+/// One entry TimeHero has put on the shared calendar. No relation to the
+/// request: a row must outlive it, so the entry can still be taken down.
+model CalendarPost {
+  id             String   @id @default(cuid())
+  leaveRequestId String
+  startDate      DateTime @db.Date
+  endDate        DateTime @db.Date
+  title          String
+  mailbox        String
+  calendarName   String?
+  /// Null until Microsoft has accepted it.
+  eventId        String?
+  createdAt      DateTime @default(now()) @db.Timestamptz
+
+  @@unique([leaveRequestId, startDate])
+  @@map("calendar_posts")
+}
+
+/// Something that failed and has not been seen to succeed since.
+model Problem {
+  key        String    @id
+  message    String
+  happenedAt DateTime  @db.Timestamptz
+  alertedAt  DateTime? @db.Timestamptz
+
+  @@map("problems")
 }

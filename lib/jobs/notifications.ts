@@ -17,6 +17,8 @@ import { db } from '@/lib/db'
 import { appUrl } from '@/lib/env'
 import { orgSettingsOrThrow } from '@/lib/ledger/policies'
 import { sendMail, sendingAddress } from '@/lib/mail'
+import { reportProblem } from '@/lib/alerts'
+import { syncCalendar } from '@/lib/calendar/sync'
 import { deliverNotifications } from '@/lib/notifications/deliver'
 import {
   actOnOthers,
@@ -55,6 +57,15 @@ export async function runSendNotifications(asOf: Date): Promise<JobOutcome> {
   const timesheets = await sendTimesheetReminders(now, org)
   const digests = await sendDigests(waiting, now, org)
   const delivered = await deliverNotifications(now)
+  // After delivery, so a calendar that refuses us holds up no notifications.
+  const calendar = await syncCalendar()
+  if (delivered.failed > 0) {
+    await reportProblem(
+      'delivery',
+      'some notifications could not be delivered',
+      `${delivered.failed} could not be delivered after repeated tries.`,
+    )
+  }
 
   return {
     entriesCreated: reminders + timesheets + digests.sent,
@@ -66,6 +77,9 @@ export async function runSendNotifications(asOf: Date): Promise<JobOutcome> {
       digestsSent: digests.sent,
       digestsFailed: digests.failed,
       ...delivered,
+      calendarPosted: calendar.posted,
+      calendarRemoved: calendar.removed,
+      calendarFailures: calendar.failures.slice(0, 5),
     },
   }
 }

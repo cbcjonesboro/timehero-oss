@@ -24,7 +24,7 @@ import { db } from '@/lib/db'
 import { formatDuration } from '@/lib/duration'
 import { writeEntries } from '@/lib/ledger/entries'
 import { accruableBy, orgSettingsOrThrow } from '@/lib/ledger/policies'
-import { notifyResolved, notifyStepWaiting } from '@/lib/notifications/events'
+import { notifyCancelled, notifyResolved, notifyStepWaiting } from '@/lib/notifications/events'
 import { GENERATE_MONTHS_AHEAD } from '@/lib/payperiods/sync'
 
 import { applyDecision, currentStep, mayDecide, snapshotChain, type Actor } from './chain'
@@ -977,6 +977,10 @@ export async function cancelLeaveRequest(
       },
       tx,
     )
+
+    if (request.status === 'APPROVED') {
+      await notifyCancelled(request.id, actor.id, tx, args.reason)
+    }
   })
 }
 

@@ -4,11 +4,13 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 
+import { reportError } from '@/lib/alerts'
 import { benefitYearContaining, todayIn } from '@/lib/accrual/dates'
 import { ForbiddenError, getCurrentUser } from '@/lib/authz'
 import { db } from '@/lib/db'
 import type { ActionResult } from '@/lib/employees/actions'
 import { accruableBy, orgSettingsOrThrow } from '@/lib/ledger/policies'
+import { syncCalendarSoon } from '@/lib/calendar/after'
 import { deliverSoon } from '@/lib/notifications/after'
 
 import type { Actor } from './chain'
@@ -54,11 +56,13 @@ function handle(error: unknown): ActionResult {
   if (error instanceof RequestError) return fail(error.message, error.fieldErrors)
   if (error instanceof ForbiddenError) return fail(error.message)
   console.error(error)
+  void reportError(error)
   return fail('Something went wrong. Please try again.')
 }
 
 function revalidateRequests(requestId?: string) {
   deliverSoon()
+  syncCalendarSoon()
   revalidatePath('/requests')
   revalidatePath('/approvals')
   revalidatePath('/admin/requests')
@@ -365,6 +369,7 @@ export async function previewRequest(input: unknown): Promise<RequestPreview> {
     }
   } catch (error) {
     console.error(error)
+    void reportError(error)
     return { ok: false }
   }
 }

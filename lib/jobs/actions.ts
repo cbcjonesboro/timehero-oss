@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 
+import { reportError } from '@/lib/alerts'
 import { writeAudit } from '@/lib/audit'
 import { ForbiddenError, requirePermissionOrThrow } from '@/lib/authz'
 import type { ActionResult } from '@/lib/employees/actions'
@@ -68,6 +69,7 @@ export async function runJobNow(
   } catch (error) {
     if (error instanceof ForbiddenError) return { ok: false, error: error.message }
     console.error(error)
+    void reportError(error)
     return {
       ok: false,
       error: error instanceof Error ? error.message : 'The job failed. Check the run log.',

@@ -177,7 +177,8 @@ Each employee has an **ordered** chain of approvers (step 1, 2, 3…). Admins ed
 Flow: request submitted → step 1 notified → approves → step 2 notified → … → last step approves → request is `APPROVED` and `USAGE` entries are written, one per day.
 
 - Any step denying ends the request as `DENIED`. Later steps are never notified.
-- An employee may cancel while `PENDING`. Cancelling an already-approved future request writes `USAGE_REVERSAL` entries; the originals stay.
+- An employee may cancel while `PENDING`. Cancelling an already-approved future request needs no approval: it writes `USAGE_REVERSAL` entries (the originals stay) and tells the approvers. Once leave has started, only an administrator can cancel or amend it.
+- With a shared calendar set (Administration → Notifications), approved leave appears on it as an all-day entry, "Name - Leave type", and follows the request: cancelling removes it and amending moves it, past days included. A manual ledger adjustment is not a request and does not touch the calendar.
 - Those who may act on everyone's records of that kind (leave and overtime, or timesheets) can approve any step, skip a step, or reroute — each action audit-logged with a required reason.
 - An approver appearing in their own chain is skipped automatically.
 - Empty chain → routes to everyone who may act on everyone's records of that kind; any one of them can approve.

@@ -46,11 +46,14 @@ flag is ever set in production, and there is no exemption — not even for tests
 >   Exchange application access policy
 >   (`New-ApplicationAccessPolicy -AccessRight RestrictAccess`), so the app
 >   cannot send as anyone else.
+> - `Calendars.ReadWrite` — only if approved time off should appear on a shared
+>   calendar. The same application access policy limits it, so the mailbox that
+>   owns that calendar must be in the policy's scope.
 >
 > Consent can be granted in the portal, or by an administrator following the
 > "Connect Microsoft 365" button in TimeHero, which opens Microsoft's own
 > consent page. We are not requesting any other write scope, or access to
-> files or calendars.
+> files.
 >
 > Please send back the **Application (client) ID**, the **Directory (tenant) ID**,
 > and the **client secret value** (the value, not the secret ID — it's only
@@ -89,6 +92,13 @@ from the error Entra returns.
 
 Restart, and the sign-in page shows **Sign in with Microsoft** instead of the
 development form.
+
+## The shared calendar
+
+After `Calendars.ReadWrite` is granted, set the mailbox (and the calendar's name,
+if it is not the main one) under **Administration → Notifications → Shared
+calendar**. Saving checks that the calendar can be opened. A new permission can
+take up to an hour to apply.
 
 ## Connecting the directory
 
