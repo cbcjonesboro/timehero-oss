@@ -69,7 +69,7 @@ export default async function TimesheetReportPage({
         <p className="mt-1 text-sm text-muted">
           Every hourly employee due a timesheet for the pay period, and where theirs stands.
           Download one employee&apos;s timesheet from their row, or every one at once.
-          {can(user, 'MANAGE_TIME_RECORDS') && ' Open one to approve it on someone’s behalf or unlock it.'}
+          {can(user, 'MANAGE_TIMESHEETS') && ' Open one to approve it on someone’s behalf or unlock it.'}
         </p>
       </div>
 

@@ -19,6 +19,7 @@ import { orgSettingsOrThrow } from '@/lib/ledger/policies'
 import { sendMail, sendingAddress } from '@/lib/mail'
 import { deliverNotifications } from '@/lib/notifications/deliver'
 import {
+  actOnOthers,
   approvalReminderDrafts,
   describeSubject,
   type Subject,
@@ -239,7 +240,7 @@ async function sendDigests(waiting: WaitingStep[], now: Date, org: Org) {
       const theirs =
         step.approverId === approver.id ||
         (step.approverId === null &&
-          effectivePermissions(approver.accessRole).includes('MANAGE_TIME_RECORDS') &&
+          effectivePermissions(approver.accessRole).includes(actOnOthers(step.subject.kind)) &&
           d.requesterId !== approver.id)
       if (theirs) mine.push({ step, d })
     }

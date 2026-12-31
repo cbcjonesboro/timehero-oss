@@ -65,12 +65,12 @@ export default async function TimesheetPage({ params }: PageProps<'/timesheets/[
   const clock = (minutes: number) => formatDuration(minutes, { minutesPerDay })
 
   const own = user.id === sheet.employeeId
-  const actsForOthers = can(user, 'MANAGE_TIME_RECORDS')
+  const actsForOthers = can(user, 'MANAGE_TIMESHEETS')
   const reports = can(user, 'REPORT_TIMESHEETS')
   // An administrator may fill in someone else's, with a reason (see saveTimesheet).
   const editable = (own || actsForOthers) && isEditable(sheet.status)
   const current = sheet.status === 'SUBMITTED' ? currentStep(steps) : null
-  const canDecide = current !== null && mayDecide(current, user, sheet.employeeId)
+  const canDecide = current !== null && mayDecide(current, user, sheet.employeeId, 'MANAGE_TIMESHEETS')
   const canOverride = current !== null && actsForOthers && !own && !canDecide
   const canUnlock =
     actsForOthers && !own && (sheet.status === 'APPROVED' || sheet.status === 'SUBMITTED')

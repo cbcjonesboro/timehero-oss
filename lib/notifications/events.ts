@@ -16,7 +16,7 @@ import { formatDateSpan, formatLeaveDate } from '@/lib/requests/format'
 import { formatPeriod } from '@/lib/timesheets/format'
 
 import { createNotifications, type NotificationDraft } from './notify'
-import { holdersWhere } from '@/lib/permissions'
+import { holdersWhere, type Permission } from '@/lib/permissions'
 
 type Client = PrismaClient | Prisma.TransactionClient
 
@@ -107,18 +107,24 @@ export async function describeSubject(subject: Subject, client: Client = db): Pr
   }
 }
 
+/** The permission that stands in for an approver on a step that has none. */
+export function actOnOthers(kind: SubjectKind): Permission {
+  return kind === 'TIMESHEET' ? 'MANAGE_TIMESHEETS' : 'MANAGE_TIME_RECORDS'
+}
+
 /**
  * Who a step waits on: its approver, or — the empty-chain case — everyone
- * active who may act on others' time records, except the requester.
+ * active who may act on others' records of that kind, except the requester.
  */
 export async function stepRecipients(
   step: { approverId: string | null },
   requesterId: string,
+  kind: SubjectKind,
   client: Client = db,
 ): Promise<string[]> {
   if (step.approverId) return [step.approverId]
   const admins = await client.employee.findMany({
-    where: { ...holdersWhere(['MANAGE_TIME_RECORDS']), isActive: true, id: { not: requesterId } },
+    where: { ...holdersWhere([actOnOthers(kind)]), isActive: true, id: { not: requesterId } },
     select: { id: true },
   })
   return admins.map((a) => a.id)
@@ -142,7 +148,7 @@ export async function notifyStepWaiting(
   how: 'arrived' | 'rerouted' = 'arrived',
 ): Promise<number> {
   const d = await describeSubject(subject, client)
-  const recipients = await stepRecipients(step, d.requesterId, client)
+  const recipients = await stepRecipients(step, d.requesterId, subject.kind, client)
   const drafts: NotificationDraft[] = recipients.map((recipientId) => ({
     recipientId,
     type: 'APPROVAL_WAITING',
@@ -203,7 +209,7 @@ export async function approvalReminderDrafts(
   client: Client = db,
 ): Promise<NotificationDraft[]> {
   const d = await describeSubject(subject, client)
-  const recipients = await stepRecipients(step, d.requesterId, client)
+  const recipients = await stepRecipients(step, d.requesterId, subject.kind, client)
   const waited = waitingDays === 1 ? '1 day' : `${waitingDays} days`
   return recipients.map((recipientId) => ({
     recipientId,

@@ -80,10 +80,16 @@ export type Actor = { id: string; permissions: readonly Permission[] }
  * already skips them, and the database refuses it too; this is the check that
  * produces a readable message.
  */
-export function mayDecide(step: StepState, actor: Actor, requesterId: string): boolean {
+export function mayDecide(
+  step: StepState,
+  actor: Actor,
+  requesterId: string,
+  /** Who decides a step with no named approver; timesheets have their own. */
+  unassigned: Permission = 'MANAGE_TIME_RECORDS',
+): boolean {
   if (actor.id === requesterId) return false
   if (step.status !== 'PENDING') return false
-  if (step.approverId === null) return can(actor, 'MANAGE_TIME_RECORDS')
+  if (step.approverId === null) return can(actor, unassigned)
   return step.approverId === actor.id
 }
 

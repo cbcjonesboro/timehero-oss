@@ -84,7 +84,7 @@ export async function saveTimesheet(
     const sheet = await lockedSheet(tx, args.timesheetId)
 
     const onBehalf = sheet.employeeId !== actor.id
-    if (onBehalf && !can(actor, 'MANAGE_TIME_RECORDS')) {
+    if (onBehalf && !can(actor, 'MANAGE_TIMESHEETS')) {
       throw new RequestError('You can only fill in your own timesheet.')
     }
     if (onBehalf && (!args.reason || args.reason.length < 5)) {
@@ -291,7 +291,7 @@ export async function unlockTimesheet(
   actor: Actor,
   args: { timesheetId: string; reason: string },
 ): Promise<void> {
-  if (!can(actor, 'MANAGE_TIME_RECORDS')) throw new RequestError('Only an administrator can unlock a timesheet.')
+  if (!can(actor, 'MANAGE_TIMESHEETS')) throw new RequestError('Only an administrator can unlock a timesheet.')
 
   await db.$transaction(async (tx) => {
     const sheet = await lockedSheet(tx, args.timesheetId)
@@ -373,13 +373,13 @@ export async function decideTimesheet(
     if (!current) throw new RequestError('This timesheet is not waiting for approval.')
 
     if (override) {
-      if (!can(actor, 'MANAGE_TIME_RECORDS')) {
+      if (!can(actor, 'MANAGE_TIMESHEETS')) {
         throw new RequestError('Only an administrator can override a step.')
       }
       if (actor.id === sheet.employeeId) {
         throw new RequestError('You cannot override a step on your own timesheet.')
       }
-    } else if (!mayDecide(current, actor, sheet.employeeId)) {
+    } else if (!mayDecide(current, actor, sheet.employeeId, 'MANAGE_TIMESHEETS')) {
       throw new RequestError(
         actor.id === sheet.employeeId
           ? 'You cannot approve your own timesheet.'
@@ -468,7 +468,7 @@ export async function rerouteTimesheet(
   actor: Actor,
   args: { timesheetId: string; approverId: string; reason: string },
 ): Promise<void> {
-  if (!can(actor, 'MANAGE_TIME_RECORDS')) {
+  if (!can(actor, 'MANAGE_TIMESHEETS')) {
     throw new RequestError('Only an administrator can reroute a timesheet.')
   }
 

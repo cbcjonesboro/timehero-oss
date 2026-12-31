@@ -56,13 +56,18 @@ export const PERMISSION_GROUPS: {
     label: 'Time records',
     permissions: {
       VIEW_TIME_RECORDS: {
-        label: 'View everyone’s time records',
-        description: 'Anyone’s leave requests, overtime, timesheets and balances.',
+        label: 'View everyone’s leave and overtime',
+        description: 'Anyone’s leave requests, overtime and balances.',
       },
       MANAGE_TIME_RECORDS: {
-        label: 'Act on everyone’s time records',
+        label: 'Act on everyone’s leave and overtime',
         description:
-          'Approve, deny or reroute on anyone’s behalf; enter and amend leave; fill in and unlock timesheets. Includes viewing them. Never on one’s own.',
+          'Approve, deny or reroute on anyone’s behalf, and enter and amend leave. Includes viewing them. Never on one’s own.',
+      },
+      MANAGE_TIMESHEETS: {
+        label: 'Act on everyone’s timesheets',
+        description:
+          'Fill in, approve and unlock timesheets. Includes the Timesheets report. Never on one’s own.',
       },
       MANAGE_LEDGER: {
         label: 'Ledger adjustments',
@@ -93,6 +98,7 @@ export const PERMISSION_INFO = Object.fromEntries(
 /** A permission that brings another with it: acting on a record means seeing it. */
 const IMPLIES: Partial<Record<Permission, Permission[]>> = {
   MANAGE_TIME_RECORDS: ['VIEW_TIME_RECORDS'],
+  MANAGE_TIMESHEETS: ['REPORT_TIMESHEETS'],
 }
 
 export type AccessRoleGrant = {

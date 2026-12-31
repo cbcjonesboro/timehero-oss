@@ -12,6 +12,7 @@ import {
   sectionsFor,
   type Permission,
 } from '@/lib/permissions'
+import { mayDecide } from '@/lib/requests/chain'
 
 const holder = (...permissions: Permission[]) => ({ permissions })
 
@@ -94,5 +95,27 @@ describe('holdersWhere', () => {
     expect(where.accessRole.OR[1]).toEqual({
       permissions: { hasSome: ['VIEW_TIME_RECORDS', 'MANAGE_TIME_RECORDS'] },
     })
+  })
+})
+
+describe('timesheets are separate from leave and overtime', () => {
+  const effective = (permission: 'MANAGE_TIME_RECORDS' | 'MANAGE_TIMESHEETS') =>
+    effectivePermissions({ permissions: [permission], allPermissions: false })
+
+  it('keeps a time off administrator out of timesheets', () => {
+    expect(effective('MANAGE_TIME_RECORDS')).not.toContain('MANAGE_TIMESHEETS')
+    expect(effective('MANAGE_TIME_RECORDS')).not.toContain('REPORT_TIMESHEETS')
+  })
+
+  it('keeps a timesheet administrator out of leave', () => {
+    expect(effective('MANAGE_TIMESHEETS')).toEqual(['MANAGE_TIMESHEETS', 'REPORT_TIMESHEETS'])
+  })
+
+  it('sends a step with no approver to whoever handles that kind', () => {
+    const open = { id: 's', step: 1, approverId: null, status: 'PENDING' as const }
+    const payroll = { id: 'x', permissions: effective('MANAGE_TIMESHEETS') }
+
+    expect(mayDecide(open, payroll, 'me', 'MANAGE_TIMESHEETS')).toBe(true)
+    expect(mayDecide(open, payroll, 'me')).toBe(false)
   })
 })
