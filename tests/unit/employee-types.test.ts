@@ -217,6 +217,6 @@ describe('employeeTypeInput', () => {
   it('refuses a blank name, an unknown employment type and a malformed id', () => {
     expect(employeeTypeInput.safeParse({ ...form, name: ' ' }).success).toBe(false)
     expect(employeeTypeInput.safeParse({ ...form, employmentType: 'VOLUNTEER' }).success).toBe(false)
-    expect(employeeTypeInput.safeParse({ ...form, [`policy.${LEAVE.pto}`]: 'x' }).success).toBe(false)
+    expect(employeeTypeInput.safeParse({ ...form, [`policy.${LEAVE.pto}`]: 'not an id' }).success).toBe(false)
   })
 })
