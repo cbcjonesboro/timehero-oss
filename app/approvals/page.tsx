@@ -29,7 +29,7 @@ export default async function ApprovalsPage() {
       <div>
         <h1 className="text-2xl font-semibold">Approvals</h1>
         <p className="mt-1 text-sm text-muted">
-          Requests waiting on you, oldest first. Open one to approve or deny it.
+          Requests waiting on you, oldest first. Choose Review to approve or deny one.
           {canAny(user, ['MANAGE_TIME_RECORDS', 'MANAGE_TIMESHEETS']) &&
             ' Anything from someone with no approval chain comes to everyone who may act on others’ records of that kind.'}
         </p>
@@ -41,6 +41,7 @@ export default async function ApprovalsPage() {
           requests={requests}
           unit={org.displayUnit}
           showEmployee
+          review
           empty="No leave requests are waiting on you."
         />
       </section>
@@ -49,15 +50,15 @@ export default async function ApprovalsPage() {
       {timesheets.length > 0 && (
         <section className="space-y-2">
           <h2 className="text-lg font-semibold">Timesheets</h2>
-          <TimesheetTable timesheets={timesheets} showEmployee empty="" />
+          <TimesheetTable timesheets={timesheets} showEmployee review empty="" />
         </section>
       )}
 
-      {/* Overtime is rare, so the section appears only when there is some. */}
+      {/* Comp time is rare, so the section appears only when there is some. */}
       {overtime.length > 0 && (
         <section className="space-y-2">
-          <h2 className="text-lg font-semibold">Overtime</h2>
-          <OvertimeTable logs={overtime} unit={org.displayUnit} showEmployee empty="" />
+          <h2 className="text-lg font-semibold">Bank Comp Time</h2>
+          <OvertimeTable logs={overtime} unit={org.displayUnit} showEmployee review empty="" />
         </section>
       )}
     </div>

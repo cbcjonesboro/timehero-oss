@@ -21,6 +21,8 @@ export function RequestTable({
   showEmployee = false,
   empty,
   cancellableAfter,
+  review = false,
+  undo,
 }: {
   requests: RequestListItem[]
   unit: DisplayUnit
@@ -31,6 +33,10 @@ export function RequestTable({
    * what they may still cancel themselves.
    */
   cancellableAfter?: Date
+  /** On the approvals inbox: a button on each row that opens it. */
+  review?: boolean
+  /** Which rows the viewer, an administrator, may undo. */
+  undo?: (request: RequestListItem) => boolean
 }) {
   if (requests.length === 0) return <p className="text-sm text-muted">{empty}</p>
 
@@ -72,7 +78,13 @@ export function RequestTable({
                 <span className="tabular-nums">{amount(r)}</span>
               </div>
               <ChainPosition request={r} />
+              {review && <span className="th-btn w-full">Review</span>}
             </Link>
+            {undo?.(r) && (
+              <div className="px-4 pb-3 text-right">
+                <UndoLink href={`/requests/${r.id}#cancel`} />
+              </div>
+            )}
             {cancellable(r) && <div className="px-4 pb-3 text-right">{cancelLink(r)}</div>}
           </li>
         ))}
@@ -91,6 +103,16 @@ export function RequestTable({
               {cancellableAfter && (
                 <th className="py-2 pl-4">
                   <span className="sr-only">Actions</span>
+                </th>
+              )}
+              {review && (
+                <th className="py-2 pl-4">
+                  <span className="sr-only">Review</span>
+                </th>
+              )}
+              {undo && (
+                <th className="py-2 pl-4">
+                  <span className="sr-only">Undo</span>
                 </th>
               )}
             </tr>
@@ -121,12 +143,38 @@ export function RequestTable({
                 {cancellableAfter && (
                   <td className="py-2 pl-4 text-right">{cancellable(r) && cancelLink(r)}</td>
                 )}
+                {review && (
+                  <td className="py-2 pl-4 text-right">
+                    <ReviewLink href={`/requests/${r.id}`} />
+                  </td>
+                )}
+                {undo && (
+                  <td className="py-2 pl-4 text-right">
+                    {undo(r) && <UndoLink href={`/requests/${r.id}#cancel`} />}
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
     </>
+  )
+}
+
+export function ReviewLink({ href }: { href: string }) {
+  return (
+    <Link href={href} className="th-btn">
+      Review
+    </Link>
+  )
+}
+
+export function UndoLink({ href }: { href: string }) {
+  return (
+    <Link href={href} className="th-btn-secondary">
+      Undo
+    </Link>
   )
 }
 

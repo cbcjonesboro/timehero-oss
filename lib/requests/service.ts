@@ -978,9 +978,10 @@ export async function cancelLeaveRequest(
       tx,
     )
 
-    if (request.status === 'APPROVED') {
-      await notifyCancelled(request.id, actor.id, tx, args.reason)
-    }
+    await notifyCancelled({ kind: 'LEAVE', id: request.id }, actor.id, tx, {
+      wasApproved: request.status === 'APPROVED',
+      reason: args.reason,
+    })
   })
 }
 

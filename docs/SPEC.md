@@ -162,7 +162,7 @@ For **exempt (salaried) employees only** — see rule 4 in CLAUDE.md. Hourly sta
 3. On final approval, a `COMP_EARNED` entry is written against the Comp Time type at the org's configured multiplier (default 1.0), dated on the day worked. Which leave type receives it is an org setting; clearing it switches overtime logging off.
 4. Spending comp time is an ordinary leave request against the Comp Time type, so it follows the 240-minute leave increment. Odd remainders banked at 15-minute granularity are spendable via the stranded-balance exception above.
 
-An employee may withdraw a log while it is pending. Approved overtime is not cancelled in the app — the comp may already be spent — so taking it back is an administrator's ledger adjustment with a reason.
+An employee may withdraw a log while it is pending. Only an administrator can cancel approved overtime, never their own and with a reason: the comp it banked is taken back with an adjustment.
 
 A log can be submitted for any day back to the start of the previous benefit year. One approved after the year it was worked in has closed banks only what that year's rollover would have kept: December overtime approved in January arrives with the December window's February expiry; November overtime approved in January banks nothing, exactly as if it had been approved on time and forfeited on 1 January. The log's page shows the approver what approval will bank before they decide.
 
@@ -177,7 +177,7 @@ Each employee has an **ordered** chain of approvers (step 1, 2, 3…). Admins ed
 Flow: request submitted → step 1 notified → approves → step 2 notified → … → last step approves → request is `APPROVED` and `USAGE` entries are written, one per day.
 
 - Any step denying ends the request as `DENIED`. Later steps are never notified.
-- An employee may cancel while `PENDING`. Cancelling an already-approved future request needs no approval: it writes `USAGE_REVERSAL` entries (the originals stay) and tells the approvers. Once leave has started, only an administrator can cancel or amend it.
+- An employee may cancel while `PENDING`. Cancelling an already-approved future request needs no approval: it writes `USAGE_REVERSAL` entries (the originals stay) and tells the approvers. Once leave has started, only an administrator can cancel or amend it. When someone else cancels leave or comp time, the employee is told too, with who did it and why. Administration → Requests lists one person's approved time with an Undo for each.
 - With a shared calendar set (Administration → Notifications), approved leave appears on it as an all-day entry, "Name - Leave type", and follows the request: cancelling removes it and amending moves it, past days included. A manual ledger adjustment is not a request and does not touch the calendar.
 - Those who may act on everyone's records of that kind (leave and overtime, or timesheets) can approve any step, skip a step, or reroute — each action audit-logged with a required reason.
 - An approver appearing in their own chain is skipped automatically.

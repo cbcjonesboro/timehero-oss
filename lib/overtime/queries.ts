@@ -114,4 +114,12 @@ export async function pendingOvertime() {
   })
 }
 
+export async function approvedOvertimeFor(employeeId: string) {
+  return db.overtimeLog.findMany({
+    where: { employeeId, status: 'APPROVED' },
+    select: LIST_SELECT,
+    orderBy: [{ date: 'desc' }, { submittedAt: 'desc' }],
+  })
+}
+
 export type OvertimeListItem = Awaited<ReturnType<typeof overtimeFor>>[number]

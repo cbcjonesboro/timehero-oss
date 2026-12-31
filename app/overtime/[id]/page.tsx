@@ -255,7 +255,7 @@ export default async function OvertimeLogPage({ params }: PageProps<'/overtime/[
       )}
 
       {cancellable && (
-        <section className="space-y-4 border-t border-border pt-6">
+        <section id="cancel" className="space-y-4 border-t border-border pt-6">
           <div>
             <h2 className="text-lg font-semibold">Cancel</h2>
             <p className="mt-1 text-sm text-muted">
@@ -271,7 +271,7 @@ export default async function OvertimeLogPage({ params }: PageProps<'/overtime/[
                 <input id="cancel-reason" name="reason" required minLength={5} className="th-input" />
               </Field>
             )}
-            <SubmitButton label="Cancel overtime" pendingLabel="Cancelling…" />
+            <SubmitButton label="Cancel comp time" pendingLabel="Cancelling…" />
           </ConfigForm>
         </section>
       )}

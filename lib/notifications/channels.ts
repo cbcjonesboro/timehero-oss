@@ -34,12 +34,12 @@ export const NOTIFICATION_LABELS: Record<
   APPROVAL_WAITING: {
     label: 'Waiting on you',
     description:
-      'A request, overtime log or timesheet needs your approval — when it arrives, and reminders while it waits.',
+      'A request, comp time entry or timesheet needs your approval — when it arrives, and reminders while it waits.',
   },
   REQUEST_DECIDED: {
     label: 'Decisions',
     description:
-      'Your request, overtime log or timesheet was approved, denied or sent back, or leave you approve was cancelled.',
+      'Your request, comp time or timesheet was approved, denied or sent back, or time off or comp time of yours, or that you approve, was cancelled.',
   },
   TIMESHEET_DUE: {
     label: 'Timesheet due',

@@ -1,6 +1,6 @@
 import Link from 'next/link'
 
-import { ChainPosition, StatusBadge } from '@/components/request-table'
+import { ChainPosition, ReviewLink, StatusBadge, UndoLink } from '@/components/request-table'
 import { formatDuration, type DisplayUnit } from '@/lib/duration'
 import type { OvertimeListItem } from '@/lib/overtime/queries'
 import { formatLeaveDate } from '@/lib/requests/format'
@@ -18,11 +18,17 @@ export function OvertimeTable({
   unit,
   showEmployee = false,
   empty,
+  review = false,
+  undo = false,
 }: {
   logs: OvertimeListItem[]
   unit: DisplayUnit
   showEmployee?: boolean
   empty: string
+  /** On the approvals inbox: a button on each row that opens it. */
+  review?: boolean
+  /** An administrator may undo every row listed. */
+  undo?: boolean
 }) {
   if (logs.length === 0) return <p className="text-sm text-muted">{empty}</p>
 
@@ -55,7 +61,13 @@ export function OvertimeTable({
                 {l.earnedMinutes !== null && <span className="tabular-nums">Banked {banked(l)}</span>}
               </div>
               <ChainPosition request={l} />
+              {review && <span className="th-btn w-full">Review</span>}
             </Link>
+            {undo && (
+              <div className="px-4 pb-3 text-right">
+                <UndoLink href={`/overtime/${l.id}#cancel`} />
+              </div>
+            )}
           </li>
         ))}
       </ul>
@@ -70,6 +82,16 @@ export function OvertimeTable({
               <th className="py-2 pr-4 text-right font-medium">Banked</th>
               <th className="py-2 pr-4 font-medium">Status</th>
               <th className="py-2 font-medium">Approval</th>
+              {review && (
+                <th className="py-2 pl-4">
+                  <span className="sr-only">Review</span>
+                </th>
+              )}
+              {undo && (
+                <th className="py-2 pl-4">
+                  <span className="sr-only">Undo</span>
+                </th>
+              )}
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
@@ -93,6 +115,16 @@ export function OvertimeTable({
                 <td className="py-2">
                   <ChainPosition request={l} />
                 </td>
+                {review && (
+                  <td className="py-2 pl-4 text-right">
+                    <ReviewLink href={`/overtime/${l.id}`} />
+                  </td>
+                )}
+                {undo && (
+                  <td className="py-2 pl-4 text-right">
+                    <UndoLink href={`/overtime/${l.id}#cancel`} />
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>
