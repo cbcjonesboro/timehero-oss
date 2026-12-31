@@ -19,8 +19,9 @@ Everything beyond that is a **permission**, and an administrator gives permissio
 | Manage directory | Connect Microsoft 365, run the sync |
 | Manage scheduled jobs | See job runs, run a job for a missed date |
 | Manage settings | Organization and notification settings |
-| View everyone's time records | Anyone's leave requests, overtime, timesheets and balances |
-| Act on everyone's time records | Override, deny, skip or reroute any approval; act on an empty chain; enter leave for anyone, amend a pending or approved request, cancel approved overtime, fill in, submit and unlock anyone's timesheet — each with a reason, never on their own records. Includes viewing them |
+| View everyone's leave and overtime | Anyone's leave requests, overtime and balances |
+| Act on everyone's leave and overtime | Override, deny, skip or reroute a leave or overtime approval; act on an empty chain; enter leave for anyone, amend a pending or approved request, cancel approved overtime — each with a reason, never on their own records. Includes viewing them |
+| Act on everyone's timesheets | Fill in, submit, approve and unlock anyone's timesheet, and act on an empty chain — never their own. Includes the Timesheets report |
 | Ledger adjustments | Read anyone's ledger and post adjustments, never to their own |
 | Each report | Timesheets, Balances, Leave taken, Forfeitures, Employee ledger — read and export that one |
 
@@ -157,9 +158,9 @@ Flow: request submitted → step 1 notified → approves → step 2 notified →
 
 - Any step denying ends the request as `DENIED`. Later steps are never notified.
 - An employee may cancel while `PENDING`. Cancelling an already-approved future request writes `USAGE_REVERSAL` entries; the originals stay.
-- Those who may act on everyone's time records can approve any step, skip a step, or reroute — each action audit-logged with a required reason.
+- Those who may act on everyone's records of that kind (leave and overtime, or timesheets) can approve any step, skip a step, or reroute — each action audit-logged with a required reason.
 - An approver appearing in their own chain is skipped automatically.
-- Empty chain → routes to everyone who may act on everyone's time records; any one of them can approve.
+- Empty chain → routes to everyone who may act on everyone's records of that kind; any one of them can approve.
 
 Balance is checked at submission and re-checked at final approval. Insufficient balance blocks submission unless the type allows negative balances. The check looks at every date from the request's first day onward, not only the days requested: time can leave the account after the day it is spent from. A request for 30 March against comp expiring 31 March, still pending when the expiry job forfeits that comp on 1 April, would otherwise be approved on 2 April and spend the same time twice — so it is refused, and the approver denies it or has the balance corrected.
 

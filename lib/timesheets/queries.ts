@@ -7,7 +7,7 @@
 import type { CurrentUser } from '@/lib/authz'
 import { db } from '@/lib/db'
 import { currentStep } from '@/lib/requests/chain'
-import { can, canAny } from '@/lib/permissions'
+import { can } from '@/lib/permissions'
 
 const PERSON = { select: { id: true, firstName: true, lastName: true } } as const
 
@@ -47,7 +47,7 @@ export function canViewTimesheet(
   steps: readonly { approverId: string | null; decidedById: string | null }[],
 ): boolean {
   // Finance reads every timesheet for payroll, and can change none of them.
-  if (canAny(viewer, ['VIEW_TIME_RECORDS', 'REPORT_TIMESHEETS'])) return true
+  if (can(viewer, 'REPORT_TIMESHEETS')) return true
   if (viewer.id === sheet.employeeId) return true
   return steps.some((s) => s.approverId === viewer.id || s.decidedById === viewer.id)
 }
@@ -70,7 +70,7 @@ export async function timesheetInboxFor(viewer: CurrentUser) {
       steps: {
         some: {
           status: 'PENDING',
-          ...(can(viewer, 'MANAGE_TIME_RECORDS')
+          ...(can(viewer, 'MANAGE_TIMESHEETS')
             ? { OR: [{ approverId: viewer.id }, { approverId: null }] }
             : { approverId: viewer.id }),
         },
@@ -84,7 +84,7 @@ export async function timesheetInboxFor(viewer: CurrentUser) {
     const current = currentStep(sheet.steps)
     if (!current) return false
     return (
-      current.approverId === viewer.id || (current.approverId === null && can(viewer, 'MANAGE_TIME_RECORDS'))
+      current.approverId === viewer.id || (current.approverId === null && can(viewer, 'MANAGE_TIMESHEETS'))
     )
   })
 }

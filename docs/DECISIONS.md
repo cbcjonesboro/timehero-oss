@@ -432,3 +432,8 @@ Decided by the owner on 2026-10-09. The sync used to look only at the accounts t
 
 The risk is the other direction: a listing that comes back short — a revoked permission, a tenant fault — would lock everyone out at once. Graph either pages to the end or throws, so a partial listing is not expected, but a sync that would remove more than half of the linked accounts, and more than three, is not believed: it marks nothing and reports how many it withheld. Three is a sanity bound on a directory read, not an organization's policy, so it is a constant rather than a setting.
 
+## Timesheets have their own permission
+
+`MANAGE_TIME_RECORDS` covers leave and overtime; `MANAGE_TIMESHEETS` covers timesheets, so a time off administrator can be kept out of payroll records. Viewing every timesheet is what `REPORT_TIMESHEETS` already allowed. A migration gives existing roles the new permissions, so nobody loses access.
+
+**Cost:** the release before cannot read a role holding a permission it has never heard of. Rolling back past this one needs `MANAGE_TIMESHEETS` removed from `access_roles.permissions` first.
