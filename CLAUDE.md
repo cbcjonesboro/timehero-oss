@@ -22,6 +22,8 @@ Time & leave management for small organizations — built for a church of ~75-10
   output, infrastructure in `infra/`). Scheduled jobs: GitHub Actions cron → authenticated
   `/api/jobs/*` route. Migrations run from the deploy before the new code starts, so each
   must be safe for the release before it
+- Our own production is self-hosted with Docker Compose, not Azure, and merging to `main`
+  deploys nothing: see `docs/DEPLOYMENT.md`
 
 ## Layout
 
