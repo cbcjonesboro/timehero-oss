@@ -66,6 +66,7 @@ lib/timesheets/  hourly timesheets: weekly overtime and the day grid (pure), the
                  transactional service (same chain again), the period report and export
 lib/notifications/  which channels (pure), escalation slots (pure), creating rows inside
                  the caller's transaction, the approval events, push and email delivery
+lib/branding/    the uploaded logo: what may be uploaded (pure), saving and serving it
 lib/records/     deleting unused configuration records: what blocks a delete (pure) and the
                  transactional service
 lib/reports/     the /reports queries, their filters and CSV rows (pure)

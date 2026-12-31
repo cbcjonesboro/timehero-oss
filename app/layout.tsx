@@ -20,6 +20,9 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+import { Logo } from "@/components/logo";
+import { logoInfo } from "@/lib/branding/queries";
+
 export const metadata: Metadata = {
   title: "TimeHero",
   description: "Time and leave management for small organizations.",
@@ -27,6 +30,7 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const user = await getCurrentUser();
+  const logo = await logoInfo();
   const waiting = user ? await inboxCount(user) : 0;
   const unread = user ? await unreadCount(user.id) : 0;
   // Administration opens on the first section this person may use.
@@ -41,7 +45,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <header className="border-b border-border bg-surface">
           <nav className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
             <Link href="/" className="text-base font-semibold">
-              TimeHero
+              {logo ? <Logo src={logo.src} alt={logo.alt} className="h-12" /> : "TimeHero"}
             </Link>
 
             {user && (
