@@ -1,10 +1,12 @@
 import Link from 'next/link'
 
 import { EMPLOYMENT_TYPE_LABELS, EmployeeTypeFields } from '@/components/config-fields'
+import { DeleteRecord } from '@/components/delete-record'
 import { ConfigForm, SubmitButton } from '@/components/form'
 import { requirePermission } from '@/lib/authz'
 import { db } from '@/lib/db'
-import { saveEmployeeType } from '@/lib/employee-types/actions'
+import { deleteEmployeeType, saveEmployeeType } from '@/lib/employee-types/actions'
+import { employeeTypeBlocker } from '@/lib/records/usage'
 
 export const metadata = { title: 'Employee types · TimeHero' }
 
@@ -87,6 +89,10 @@ export default async function EmployeeTypesPage() {
                 >
                   Edit<span className="sr-only"> {t.name}</span>
                 </Link>
+                <DeleteRecord
+                  action={deleteEmployeeType.bind(null, t.id)}
+                  blocker={employeeTypeBlocker(t._count)}
+                />
               </li>
             ))}
           </ul>

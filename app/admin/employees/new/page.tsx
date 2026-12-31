@@ -10,6 +10,7 @@ export default async function NewEmployeePage() {
   const user = await requirePermission('MANAGE_EMPLOYEES')
   const [departments, paySchedules, employeeTypes, accessRoles] = await Promise.all([
     db.department.findMany({
+      where: { isActive: true },
       orderBy: { name: 'asc' },
       select: { id: true, name: true },
     }),

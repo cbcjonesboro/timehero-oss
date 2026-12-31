@@ -1,11 +1,13 @@
 import Link from 'next/link'
 
 import { FIRST_YEAR_LABELS, LeavePolicyFields, METHOD_LABELS } from '@/components/config-fields'
-import { ActionButton, ConfigForm, SubmitButton } from '@/components/form'
+import { DeleteRecord } from '@/components/delete-record'
+import { ConfigForm, SubmitButton } from '@/components/form'
 import { requirePermission } from '@/lib/authz'
 import { deleteLeavePolicy, saveLeavePolicy } from '@/lib/config/actions'
 import { db } from '@/lib/db'
 import { formatDuration } from '@/lib/duration'
+import { leavePolicyBlocker } from '@/lib/records/usage'
 
 export const metadata = { title: 'Leave policies · TimeHero' }
 
@@ -18,6 +20,7 @@ export default async function LeavePoliciesPage() {
       orderBy: [{ leaveType: { sortOrder: 'asc' } }, { name: 'asc' }],
       include: {
         leaveType: { select: { name: true, colorHex: true } },
+        assignments: { distinct: ['employeeId'], select: { employeeId: true } },
         _count: { select: { assignments: true, typeDefaults: true } },
       },
     }),
@@ -77,15 +80,13 @@ export default async function LeavePoliciesPage() {
                 <Link href={`/admin/leave-policies/${p.id}`} className="text-sm text-accent hover:underline">
                   Edit<span className="sr-only"> {p.leaveType.name} {p.name}</span>
                 </Link>
-                {p._count.assignments === 0 && p._count.typeDefaults === 0 && (
-                  <ActionButton
-                    action={deleteLeavePolicy.bind(null, p.id)}
-                    label="Delete"
-                    pendingLabel="Deleting…"
-                    variant="danger"
-                    confirmLabel="Confirm delete"
-                  />
-                )}
+                <DeleteRecord
+                  action={deleteLeavePolicy.bind(null, p.id)}
+                  blocker={leavePolicyBlocker({
+                    employees: p.assignments.length,
+                    typeDefaults: p._count.typeDefaults,
+                  })}
+                />
               </li>
             ))}
           </ul>

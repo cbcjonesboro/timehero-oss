@@ -19,14 +19,18 @@ vi.mock('@/lib/authz', () => ({
   ForbiddenError: class ForbiddenError extends Error {},
   requirePermissionOrThrow: vi.fn(async () => ({ id: 'admin_1' })),
 }))
-vi.mock('@/lib/db', () => ({ db: { leavePolicy: { findUnique, delete: remove } } }))
+vi.mock('@/lib/db', () => {
+  const tx = { leavePolicy: { findUnique, delete: remove } }
+  return { db: { $transaction: (run: (client: typeof tx) => unknown) => run(tx) } }
+})
 vi.mock('@/lib/audit', () => ({ writeAudit: audit, diff: vi.fn() }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 
-const policy = (assignments: number, typeDefaults: number) => ({
+const policy = (employees: number, typeDefaults: number) => ({
   id: 'pol_1',
   name: 'Standard',
-  _count: { assignments, typeDefaults },
+  assignments: Array.from({ length: employees }, (_, i) => ({ employeeId: `emp_${i}` })),
+  _count: { typeDefaults },
 })
 
 beforeEach(() => {
@@ -45,6 +49,7 @@ describe('deleteLeavePolicy', () => {
         entityId: 'pol_1',
         before: { id: 'pol_1', name: 'Standard' },
       }),
+      expect.anything(),
     )
   })
 

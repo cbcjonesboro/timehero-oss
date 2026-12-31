@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 
 import { ForbiddenError, requirePermissionOrThrow } from '@/lib/authz'
 import type { ActionResult } from '@/lib/employees/actions'
+import { removeEmployeeType } from '@/lib/records/service'
 
 import { employeeTypeInput } from './schema'
 import { writeEmployeeType } from './service'
@@ -43,6 +44,27 @@ export async function saveEmployeeType(
         return { ok: false, error: 'An employee type with that name already exists.' }
       }
     }
+    console.error(error)
+    return { ok: false, error: 'Something went wrong. Please try again.' }
+  }
+}
+
+/** Deletes a type no employee has. One in use is retired instead. */
+export async function deleteEmployeeType(
+  employeeTypeId: string,
+  _previousState?: ActionResult | null,
+  _formData?: FormData,
+): Promise<ActionResult> {
+  try {
+    const actor = await requirePermissionOrThrow('MANAGE_EMPLOYEES')
+
+    const result = await removeEmployeeType(actor.id, employeeTypeId)
+    if (!result.ok) return result
+
+    revalidatePath('/admin/employee-types')
+    return { ok: true }
+  } catch (error) {
+    if (error instanceof ForbiddenError) return { ok: false, error: error.message }
     console.error(error)
     return { ok: false, error: 'Something went wrong. Please try again.' }
   }

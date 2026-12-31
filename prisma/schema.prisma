@@ -151,7 +151,7 @@ model OrgSettings {
   /// logging off. Must be an `EXEMPT_ONLY` type — checked when it is saved and
   /// again when a log is approved (rule 4).
   compLeaveTypeId      String?
-  compLeaveType        LeaveType? @relation("CompLeaveType", fields: [compLeaveTypeId], references: [id], onDelete: SetNull)
+  compLeaveType        LeaveType? @relation("CompLeaveType", fields: [compLeaveTypeId], references: [id], onDelete: Restrict)
   /// Banked comp expires this many days after the day it was worked, and the
   /// daily `expire-lots` job forfeits what is left. Null never expires on its
   /// own — the rollover rule and carryover windows still apply.
@@ -211,6 +211,9 @@ model Department {
   id   String @id @default(cuid())
   name String @unique
 
+  /// A retired department is not offered to anyone new; those in it keep it.
+  isActive Boolean @default(true)
+
   employees Employee[]
 
   createdAt DateTime @default(now())
@@ -238,7 +241,7 @@ model Employee {
   terminationDate DateTime? @db.Date
 
   departmentId String?
-  department   Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  department   Department? @relation(fields: [departmentId], references: [id], onDelete: Restrict)
 
   /// What "a day" means for this person. Drives the request increment picker
   /// and day-based rollover caps.
@@ -265,7 +268,7 @@ model Employee {
   /// their employment type and leave policies once, at creation; changing it
   /// later, or editing the type, changes neither.
   employeeTypeId String?
-  employeeType   EmployeeType? @relation(fields: [employeeTypeId], references: [id], onDelete: SetNull)
+  employeeType   EmployeeType? @relation(fields: [employeeTypeId], references: [id], onDelete: Restrict)
 
   approvalChain      ApprovalChainStep[]      @relation("ChainOwner")
   approverFor        ApprovalChainStep[]      @relation("ChainApprover")

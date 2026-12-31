@@ -80,6 +80,16 @@ A single formula covers everyone: the grant lands on `max(benefit year start, hi
 
 Changing 120 to any other number, or switching a policy to proration, is an admin settings edit with no code change.
 
+### Retiring and deleting configuration
+
+Departments, employee types, leave types and leave policies can each be retired
+(untick Active) or deleted. Retiring keeps history. Deleting is permanent, asks
+for confirmation, is audited, and is offered only while nothing uses the record:
+no employee in the department or holding the employee type; no assignment or
+employee-type default on the policy; no policy, ledger entry, request,
+timesheet entry, employee-type default or comp time setting referring to the
+leave type. Otherwise the page says what is using it.
+
 ### Employee types
 
 Different kinds of staff — pastors, directors, associates — start on different allotments. An **employee type** (Administration → Employee types) records that once: a name the administrator chooses, a default employment type, and at most one policy per leave type ("None" for a leave type the type doesn't grant, such as comp time, which is earned rather than granted).

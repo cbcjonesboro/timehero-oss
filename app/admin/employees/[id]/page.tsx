@@ -56,6 +56,8 @@ export default async function EditEmployeePage({
       },
     }),
     db.department.findMany({
+      // Likewise their own department.
+      where: { OR: [{ isActive: true }, { employees: { some: { id } } }] },
       orderBy: { name: 'asc' },
       select: { id: true, name: true },
     }),

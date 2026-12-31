@@ -64,7 +64,7 @@ Because minutes are integers, a balance is exact — it never drifts, and two ba
 
 See `docs/AUTH-PLAN.md` for how these fit together.
 
-**Department** — `name`, `defaultApprovalChain` (relation).
+**Department** — `name`, `isActive`, `defaultApprovalChain` (relation). A retired department is not offered for new choices.
 
 **ApprovalChainStep** — `employeeId`, `step` (int, 1-based), `approverId`. Unique on `(employeeId, step)`.
 
