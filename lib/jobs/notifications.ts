@@ -24,7 +24,7 @@ import {
   type Subject,
 } from '@/lib/notifications/events'
 import { createNotifications, type NotificationDraft } from '@/lib/notifications/notify'
-import { hourIn, reminderSlot, timesheetReminder, waitingSince } from '@/lib/notifications/schedule'
+import { hourIn, reminderSlot, sweepMoment, timesheetReminder, waitingSince } from '@/lib/notifications/schedule'
 import { formatLeaveDate } from '@/lib/requests/format'
 import { timesheetDueDate } from '@/lib/timesheets/due'
 import { formatPeriod } from '@/lib/timesheets/format'
@@ -44,9 +44,9 @@ const OVERDUE_CATCH_UP_DAYS = 7
 
 export async function runSendNotifications(asOf: Date): Promise<JobOutcome> {
   // The job acts at a moment, not just on a date: reminders escalate by the
-  // hour. Today is now; a past date is acted on as at its last moment.
-  const now = new Date(Math.min(Date.now(), asOf.getTime() + DAY_MS - 1))
+  // hour.
   const org = await orgSettingsOrThrow()
+  const now = sweepMoment(asOf, new Date(), org.timezone)
 
   const waiting = await waitingSteps()
 

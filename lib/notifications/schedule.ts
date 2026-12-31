@@ -15,7 +15,7 @@
  * reminders at once.
  */
 
-import { toUtcDay } from '@/lib/accrual/dates'
+import { todayIn, toUtcDay } from '@/lib/accrual/dates'
 
 const HOUR_MS = 60 * 60 * 1000
 const DAY_MS = 24 * HOUR_MS
@@ -48,6 +48,19 @@ export function reminderSlot(
 
   const n = Math.floor((elapsed - escalate) / (s.approvalEscalateIntervalHours * HOUR_MS))
   return { key: `frequent-${n}`, escalated: true }
+}
+
+/**
+ * The moment a sweep for the date `asOf` acts at. Today is now; a past date is
+ * acted on as at its last moment.
+ *
+ * "Today" is the organization's. Its date lags UTC's for part of each day west
+ * of Greenwich, and clamping to the end of that date as if it were UTC would
+ * put the sweep hours in the past and hold back reminders that are due.
+ */
+export function sweepMoment(asOf: Date, now: Date, timeZone: string): Date {
+  if (asOf >= todayIn(timeZone, now)) return now
+  return new Date(Math.min(now.getTime(), asOf.getTime() + DAY_MS - 1))
 }
 
 /**
