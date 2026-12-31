@@ -7,7 +7,7 @@ import { orgSettingsOrThrow } from '@/lib/ledger/policies'
 import { submitOvertime } from '@/lib/overtime/actions'
 import { overtimeAvailability } from '@/lib/overtime/service'
 
-export const metadata = { title: 'Log overtime · TimeHero' }
+export const metadata = { title: 'Bank comp time · TimeHero' }
 
 const iso = (date: Date) => date.toISOString().slice(0, 10)
 
@@ -31,10 +31,10 @@ export default async function NewOvertimePage() {
       <div className="space-y-2">
         <p className="text-sm">
           <Link href="/overtime" className="text-muted hover:text-foreground">
-            ← Overtime
+            ← Back
           </Link>
         </p>
-        <h1 className="text-2xl font-semibold">Log overtime</h1>
+        <h1 className="text-2xl font-semibold">Bank comp time</h1>
         <p className="text-sm text-muted">
           {availability.ok
             ? `Record a day you worked beyond your normal hours. It goes to your approvers in order, and once approved it is banked as ${availability.leaveTypeName}.`
