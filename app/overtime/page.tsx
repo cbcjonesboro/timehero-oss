@@ -6,7 +6,7 @@ import { orgSettingsOrThrow } from '@/lib/ledger/policies'
 import { overtimeFor } from '@/lib/overtime/queries'
 import { overtimeAvailability } from '@/lib/overtime/service'
 
-export const metadata = { title: 'Overtime · TimeHero' }
+export const metadata = { title: 'Bank comp time · TimeHero' }
 
 /**
  * An exempt employee's overtime logs. Anyone else is told why there is
@@ -25,7 +25,7 @@ export default async function OvertimePage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">Overtime</h1>
+          <h1 className="text-2xl font-semibold">Bank comp time</h1>
           <p className="mt-1 text-sm text-muted">
             {availability.ok
               ? `Time you have worked beyond your normal hours. Once approved it is banked as ${availability.leaveTypeName}, which you spend like any other leave.`
@@ -34,13 +34,13 @@ export default async function OvertimePage() {
         </div>
         {availability.ok && (
           <Link href="/overtime/new" className="th-btn">
-            Log overtime
+            Bank comp time
           </Link>
         )}
       </div>
 
       {(availability.ok || logs.length > 0) && (
-        <OvertimeTable logs={logs} unit={org.displayUnit} empty="You have not logged any overtime." />
+        <OvertimeTable logs={logs} unit={org.displayUnit} empty="You have not banked any comp time." />
       )}
     </div>
   )

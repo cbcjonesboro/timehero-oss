@@ -45,8 +45,8 @@ async function approveAs(page: Page, email: string, path: string) {
 
 test('an exempt employee banks approved overtime as comp time', async ({ page }) => {
   await signIn(page, WORKER)
-  await page.getByRole('navigation').getByRole('link', { name: 'Overtime' }).click()
-  await page.getByRole('link', { name: 'Log overtime' }).click()
+  await page.getByRole('navigation').getByRole('link', { name: 'Bank comp time' }).click()
+  await page.getByRole('main').getByRole('link', { name: 'Bank comp time' }).click()
 
   let submitted = false
   for (const day of candidateDays()) {
@@ -83,7 +83,7 @@ test('an exempt employee banks approved overtime as comp time', async ({ page })
 
 test('an hourly employee is not offered overtime and cannot log it', async ({ page }) => {
   await signIn(page, HOURLY)
-  await expect(page.getByRole('navigation').getByRole('link', { name: 'Overtime' })).toHaveCount(0)
+  await expect(page.getByRole('navigation').getByRole('link', { name: 'Bank comp time' })).toHaveCount(0)
 
   await page.goto('/overtime/new')
   await expect(page.getByText(/only for salaried exempt staff/)).toBeVisible()

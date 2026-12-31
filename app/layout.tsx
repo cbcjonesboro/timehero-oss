@@ -66,7 +66,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
                 )}
                 {user.employmentType === "SALARIED_EXEMPT" && (
                   <Link href="/overtime" className="text-sm text-muted hover:text-foreground">
-                    Overtime
+                    Bank comp time
                   </Link>
                 )}
                 <Link href="/approvals" className="text-sm text-muted hover:text-foreground">

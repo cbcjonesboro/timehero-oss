@@ -21,7 +21,7 @@ import { currentStep, mayDecide } from '@/lib/requests/chain'
 import { STEP_STATUS_LABEL, formatLeaveDate, formatTimestamp } from '@/lib/requests/format'
 import { can } from '@/lib/permissions'
 
-export const metadata = { title: 'Overtime · TimeHero' }
+export const metadata = { title: 'Comp time · TimeHero' }
 
 const multiplier = (bps: number) => `${(bps / 10_000).toString()}×`
 
@@ -81,12 +81,12 @@ export default async function OvertimeLogPage({ params }: PageProps<'/overtime/[
       <div className="space-y-2">
         <p className="text-sm">
           <Link href={own ? '/overtime' : '/approvals'} className="text-muted hover:text-foreground">
-            ← {own ? 'Overtime' : 'Approvals'}
+            ← {own ? 'Bank comp time' : 'Approvals'}
           </Link>
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-semibold">
-            Overtime
+            Comp time
             {!own && (
               <span className="font-normal text-muted">
                 {' '}
