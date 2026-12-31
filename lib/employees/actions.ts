@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
-import { AccessError, assertSomeoneManagesAccess } from '@/lib/access/service'
+import { AccessError, assertFullAdministratorRemains, assertSomeoneManagesAccess } from '@/lib/access/service'
 import { diff, writeAudit } from '@/lib/audit'
 import { ForbiddenError, requirePermissionOrThrow, type CurrentUser } from '@/lib/authz'
 import { db } from '@/lib/db'
@@ -119,13 +119,19 @@ async function updateEmployeeInner(
     const refused = await refuseIfOutranked(actor, employeeId)
     if (refused) return refused
 
+    const current = await db.employee.findUnique({
+      where: { id: employeeId },
+      select: { accessRole: { select: { allPermissions: true } } },
+    })
+    const wasFullAdministrator = current?.accessRole?.allPermissions === true
+
     // Someone who may not manage access cannot change anyone's, whatever the
-    // form posts. Nobody changes their own: it would either lock them out
-    // mid-session or let them raise themselves.
+    // form posts. Only a full administrator changes their own, having nothing
+    // to raise themselves to; anyone else needs another person to do it.
     const accessRoleId = can(actor, 'MANAGE_ACCESS')
       ? parsed.data.accessRoleId
       : before.accessRoleId
-    if (actor.id === employeeId && accessRoleId !== before.accessRoleId) {
+    if (actor.id === employeeId && accessRoleId !== before.accessRoleId && !wasFullAdministrator) {
       return fail('You cannot change your own access. Ask someone else who manages access.')
     }
     if (actor.id === employeeId && !parsed.data.isActive) {
@@ -154,6 +160,7 @@ async function updateEmployeeInner(
         data: { ...parsed.data, accessRoleId, needsReview: false },
       })
       await assertSomeoneManagesAccess(tx)
+      if (wasFullAdministrator) await assertFullAdministratorRemains(tx)
       return updated
     })
 
@@ -202,8 +209,13 @@ export async function deactivateEmployee(employeeId: string): Promise<ActionResu
     if (refused) return refused
 
     await db.$transaction(async (tx) => {
+      const target = await tx.employee.findUnique({
+        where: { id: employeeId },
+        select: { accessRole: { select: { allPermissions: true } } },
+      })
       await tx.employee.update({ where: { id: employeeId }, data: { isActive: false } })
       await assertSomeoneManagesAccess(tx)
+      if (target?.accessRole?.allPermissions) await assertFullAdministratorRemains(tx)
     })
 
     await writeAudit({

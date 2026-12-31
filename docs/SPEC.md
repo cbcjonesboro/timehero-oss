@@ -27,9 +27,10 @@ Everything beyond that is a **permission**, and an administrator gives permissio
 
 Two roles exist from the start. **Administrator** holds every permission, including any a later release adds, and cannot be edited or deleted. **Finance** holds the five reports and changes nothing; it is an ordinary role an administrator may change.
 
-Three rules keep this safe:
+Four rules keep this safe:
 
-- **Nobody changes their own access.** Another holder of "Manage access" has to.
+- **Only an administrator changes their own access.** Anyone else needs another holder of "Manage access" to do it.
+- **There is always a full administrator.** The last one who can sign in cannot be moved to another role, deactivated or given a past termination date, by themselves or anyone else.
 - **Nobody edits someone who holds a permission they lack.** Otherwise whoever manages employees could change an administrator's address to their own mailbox and sign in as them.
 - **Someone who can sign in always holds "Manage access".** Any change that would leave nobody — editing a role, reassigning, deactivating — is refused.
 
