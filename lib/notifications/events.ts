@@ -81,8 +81,8 @@ export async function describeSubject(subject: Subject, client: Client = db): Pr
       return {
         requesterId: l.employeeId,
         requesterName: `${l.employee.firstName} ${l.employee.lastName}`,
-        what: `${amount} of overtime on ${day}`,
-        yours: `Your overtime on ${day}`,
+        what: `comp time for ${amount} worked on ${day}`,
+        yours: `Your comp time for ${day}`,
         url: `/overtime/${subject.id}`,
       }
     }
@@ -132,7 +132,7 @@ export async function stepRecipients(
 
 const KIND_NOUN: Record<SubjectKind, string> = {
   LEAVE: 'Leave request',
-  OVERTIME: 'Overtime',
+  OVERTIME: 'Comp time',
   TIMESHEET: 'Timesheet',
 }
 
@@ -201,37 +201,62 @@ export async function notifyResolved(
 }
 
 /**
- * Approved leave was cancelled. Tells the people who approved it, or were in
- * its chain — never the one who cancelled, nor the requester. It goes out as a
- * decision notice: a new type would be a row the previous release cannot read.
+ * Time off or comp time was cancelled. Whoever cancelled hears nothing. The
+ * person whose time it was is told when someone else did it. The people in its
+ * approval chain are told when it had been approved; when it was still pending,
+ * only those who had already decided a step, and only if someone other than the
+ * requester cancelled. It goes out as a decision notice: a new type would be a
+ * row the previous release cannot read.
  */
 export async function notifyCancelled(
-  requestId: string,
+  subject: Subject & { kind: 'LEAVE' | 'OVERTIME' },
   actorId: string,
   client: Client,
-  reason?: string | null,
+  options: { wasApproved: boolean; reason?: string | null },
 ): Promise<number> {
-  const d = await describeSubject({ kind: 'LEAVE', id: requestId }, client)
+  const d = await describeSubject(subject, client)
+  const byOther = actorId !== d.requesterId
+  if (!byOther && !options.wasApproved) return 0
+
   const steps = await client.approvalStep.findMany({
-    where: { leaveRequestId: requestId },
+    where:
+      subject.kind === 'LEAVE' ? { leaveRequestId: subject.id } : { overtimeLogId: subject.id },
     select: { approverId: true, decidedById: true },
   })
   const recipients = new Set(
     steps
-      .flatMap((s) => [s.approverId, s.decidedById])
-      .filter((id): id is string => id !== null && id !== actorId && id !== d.requesterId),
+      .flatMap((s) => (options.wasApproved ? [s.approverId, s.decidedById] : [s.decidedById]))
+      .filter((id): id is string => id !== null),
   )
+  if (byOther) recipients.add(d.requesterId)
+  recipients.delete(actorId)
+
+  const actor = await client.employee.findUniqueOrThrow({
+    where: { id: actorId },
+    select: { firstName: true, lastName: true },
+  })
+  const actorName = `${actor.firstName} ${actor.lastName}`
+  const approved = options.wasApproved ? 'approved ' : ''
+  const noun = subject.kind === 'LEAVE' ? 'time off' : 'comp time'
+  const reason = options.reason ? ` Reason: “${options.reason}”` : ''
+
   return createNotifications(
-    [...recipients].map((recipientId) => ({
-      recipientId,
-      type: 'REQUEST_DECIDED' as const,
-      key: `cancelled:${requestId}:${recipientId}`,
-      title: 'Approved leave cancelled',
-      body:
-        `${d.requesterName}’s approved ${d.what} has been cancelled.` +
-        (reason ? ` “${reason}”` : ''),
-      url: d.url,
-    })),
+    [...recipients].map((recipientId) => {
+      const own = recipientId === d.requesterId
+      const whose = own ? 'your' : byOther ? `${d.requesterName}’s` : 'their'
+      return {
+        recipientId,
+        type: 'REQUEST_DECIDED' as const,
+        key: `cancelled:${subject.id}:${recipientId}`,
+        title: own
+          ? `Your ${noun} was cancelled`
+          : options.wasApproved
+            ? `Approved ${noun} cancelled`
+            : `${noun.charAt(0).toUpperCase()}${noun.slice(1)} request cancelled`,
+        body: `${actorName} cancelled ${whose} ${approved}${d.what}.${reason}`,
+        url: d.url,
+      }
+    }),
     client,
   )
 }

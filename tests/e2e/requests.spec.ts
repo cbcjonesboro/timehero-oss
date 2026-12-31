@@ -69,7 +69,7 @@ test('a request moves through a two-step chain, moves the balance, and can be ca
   // Step 1.
   await signIn(page, STEP_1)
   await page.goto('/approvals')
-  await page.locator(`a[href="${new URL(url).pathname}"]:visible`).click()
+  await page.locator(`a[href="${new URL(url).pathname}"]:visible`).filter({ hasText: 'Review' }).click()
   await page.getByRole('button', { name: 'Approve', exact: true }).click()
   // The decision panel goes once the step is decided; the step says so instead.
   await expect(page.getByRole('listitem').filter({ hasText: 'Step 1:' })).toContainText('Approved')
@@ -78,7 +78,7 @@ test('a request moves through a two-step chain, moves the balance, and can be ca
   // Step 2 — the request only reaches Morgan's inbox now.
   await signIn(page, STEP_2)
   await page.goto('/approvals')
-  await page.locator(`a[href="${new URL(url).pathname}"]:visible`).click()
+  await page.locator(`a[href="${new URL(url).pathname}"]:visible`).filter({ hasText: 'Review' }).click()
   await page.getByRole('button', { name: 'Approve', exact: true }).click()
   await expect(page.getByText('taken')).toBeVisible()
 

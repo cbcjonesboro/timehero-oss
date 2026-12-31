@@ -162,6 +162,16 @@ export async function pendingRequests() {
   })
 }
 
+/** One person's approved requests, latest first — where an administrator undoes one. */
+export async function approvedRequestsFor(employeeId: string) {
+  const requests = await db.leaveRequest.findMany({
+    where: { employeeId, status: 'APPROVED' },
+    select: LIST_SELECT,
+  })
+  const firstDay = (r: RequestListItem) => r.days[0]?.date.getTime() ?? 0
+  return requests.sort((a, b) => firstDay(b) - firstDay(a))
+}
+
 export type RequestListItem = Awaited<ReturnType<typeof requestsFor>>[number]
 
 /** "Dana Whitfield (step 2 of 3)", or who it is waiting on when no one is named. */

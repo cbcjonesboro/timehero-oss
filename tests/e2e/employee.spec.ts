@@ -34,7 +34,7 @@ function candidateDays(): string[] {
 async function approveAs(page: Page, email: string, path: string) {
   await signIn(page, email)
   await page.goto('/approvals')
-  await page.locator(`a[href="${path}"]:visible`).click()
+  await page.locator(`a[href="${path}"]:visible`).filter({ hasText: 'Review' }).click()
   await page.getByRole('button', { name: 'Approve', exact: true }).click()
 }
 

@@ -17,10 +17,13 @@ export function TimesheetTable({
   timesheets,
   showEmployee = false,
   empty,
+  review = false,
 }: {
   timesheets: TimesheetListItem[]
   showEmployee?: boolean
   empty: string
+  /** On the approvals inbox: a button-styled cue on each card, which is itself the link. */
+  review?: boolean
 }) {
   if (timesheets.length === 0) return <p className="text-sm text-muted">{empty}</p>
 
@@ -50,6 +53,7 @@ export function TimesheetTable({
               <span className="flex items-center gap-3">
                 {waiting && <span className="text-xs text-muted">{waiting}</span>}
                 <TimesheetStatusBadge status={t.status} />
+                {review && <span className="th-btn">Review</span>}
               </span>
             </Link>
           </li>

@@ -20,7 +20,7 @@
 import type { Prisma } from '@prisma/client'
 
 import { writeAudit } from '@/lib/audit'
-import { notifyResolved, notifyStepWaiting } from '@/lib/notifications/events'
+import { notifyCancelled, notifyResolved, notifyStepWaiting } from '@/lib/notifications/events'
 import { OVERTIME_SOURCE, planCompEarned, type CompPlan } from '@/lib/accrual/comp'
 import { addDays, benefitYearContaining, toUtcDay, todayIn } from '@/lib/accrual/dates'
 import { db } from '@/lib/db'
@@ -608,6 +608,11 @@ export async function cancelOvertimeLog(
       },
       tx,
     )
+
+    await notifyCancelled({ kind: 'OVERTIME', id: log.id }, actor.id, tx, {
+      wasApproved: log.status === 'APPROVED',
+      reason: args.reason,
+    })
   })
 }
 

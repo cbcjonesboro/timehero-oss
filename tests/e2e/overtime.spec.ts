@@ -38,7 +38,7 @@ function candidateDays(): string[] {
 async function approveAs(page: Page, email: string, path: string) {
   await signIn(page, email)
   await page.goto('/approvals')
-  await page.locator(`a[href="${path}"]:visible`).click()
+  await page.locator(`a[href="${path}"]:visible`).filter({ hasText: 'Review' }).click()
   await page.getByRole('button', { name: 'Approve', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Your decision' })).toHaveCount(0)
 }
@@ -76,7 +76,20 @@ test('an exempt employee banks approved overtime as comp time', async ({ page })
   await expect(page.getByText(/banked/)).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Ledger' })).toBeVisible()
 
+  // An administrator who is not the worker can find it and is offered Undo.
+  await signIn(page, ADMIN)
+  await page.goto('/admin/requests')
+  const value = await page
+    .getByLabel('Employee')
+    .locator('option', { hasText: /Robin/ })
+    .getAttribute('value')
+  await page.getByLabel('Employee').selectOption(value ?? '')
+  await page.getByRole('button', { name: 'Show' }).click()
+  await page.locator(`a[href="${path}#cancel"]:visible`).click()
+  await expect(page.getByRole('button', { name: 'Cancel comp time' })).toBeVisible()
+
   // Spendable: Comp Time is offered on the request form.
+  await signIn(page, WORKER)
   await page.goto('/requests/new')
   await expect(page.getByLabel('Leave type').locator('option', { hasText: /^Comp Time/ })).toHaveCount(1)
 })

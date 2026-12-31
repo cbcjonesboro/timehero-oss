@@ -450,6 +450,12 @@ describe('the approval chain', () => {
       where: { entityId: id, action: 'overtimeLog.override.cancel' },
     })
     expect(audit.reason).toBe('Logged on the wrong day')
+
+    const notices = await db.notification.findMany({
+      where: { key: { startsWith: `cancelled:${id}:` } },
+      select: { recipientId: true },
+    })
+    expect(notices.map((n) => n.recipientId).sort()).toEqual([approver.id, worker.id].sort())
   })
 })
 

@@ -502,6 +502,28 @@ describe('cancellation', () => {
     expect(notices).toEqual([{ recipientId: approver.id }])
   })
 
+  it('tells the employee and the approvers who cancelled and why', async () => {
+    const approver = await person('cancel-told-approver')
+    const admin = await person('cancel-told-admin', { role: 'ADMIN' })
+    const requester = await person('cancel-told', { balance: 2400 })
+    await chain(requester.id, [approver])
+
+    const { id } = await submitLeaveRequest(requester, form({ [futureDay(63)]: DAY }))
+    await decideLeaveRequest(approver, { requestId: id, decision: 'APPROVE' })
+    await cancelLeaveRequest(admin, { requestId: id, reason: 'Booked twice' })
+
+    const notices = await db.notification.findMany({
+      where: { key: { startsWith: `cancelled:${id}:` } },
+      select: { recipientId: true, body: true },
+    })
+    expect(notices.map((n) => n.recipientId).sort()).toEqual([approver.id, requester.id].sort())
+    for (const notice of notices) {
+      expect(notice.body).toContain('cancel-told-admin')
+      expect(notice.body).toContain('Reason: “Booked twice”')
+    }
+    expect(notices.find((n) => n.recipientId === requester.id)?.body).toContain('cancelled your approved')
+  })
+
   it('needs a reason when an administrator cancels someone else’s request', async () => {
     const admin = await person('cancel-admin', { role: 'ADMIN' })
     const requester = await person('cancel-by-admin', { balance: 2400 })
