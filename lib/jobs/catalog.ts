@@ -42,7 +42,7 @@ export const JOB_DESCRIPTIONS: Record<JobName, string> = {
   'expire-lots': 'Daily. Forfeits whatever is left of any grant that has passed its expiry date.',
   'generate-pay-periods': 'Weekly. Keeps 24 months of pay periods generated ahead of today.',
   'send-notifications':
-    'Hourly. Sends approval reminders as they escalate, timesheet due and overdue reminders and approvers’ daily digests, then delivers anything still waiting to go out by push or email.',
+    'Hourly. Sends approval reminders as they escalate, timesheet due and overdue reminders and approvers’ daily digests, then delivers anything still waiting to go out by push or email, and brings the shared calendar up to date.',
   'sync-directory':
     'Daily. Imports and links active staff from the organization’s registered directory, and flags anyone whose account has been disabled. Does nothing until a directory is connected.',
 }

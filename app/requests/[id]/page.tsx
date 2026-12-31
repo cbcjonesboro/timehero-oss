@@ -109,6 +109,13 @@ export default async function RequestPage({ params }: PageProps<'/requests/[id]'
           </p>
         )}
         {request.note && <p className="th-card p-3 text-sm">{request.note}</p>}
+        {cancellable && (
+          <p>
+            <a href="#cancel" className="th-btn-secondary inline-block">
+              Cancel this request
+            </a>
+          </p>
+        )}
       </div>
 
       <section className="space-y-2">
@@ -284,12 +291,12 @@ export default async function RequestPage({ params }: PageProps<'/requests/[id]'
       )}
 
       {cancellable && (
-        <section className="space-y-4 border-t border-border pt-6">
+        <section id="cancel" className="space-y-4 border-t border-border pt-6">
           <div>
             <h2 className="text-lg font-semibold">Cancel</h2>
             <p className="mt-1 text-sm text-muted">
               {request.status === 'APPROVED'
-                ? 'The time is given back to the balance. The original entries stay in the ledger, alongside the entries that return them.'
+                ? 'The time is given back to the balance and the approvers are told. The original entries stay in the ledger, alongside the entries that return them.'
                 : 'Nobody further will be asked to approve it.'}
             </p>
           </div>

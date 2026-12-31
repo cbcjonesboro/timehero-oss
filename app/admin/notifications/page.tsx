@@ -1,6 +1,7 @@
 import { Checkbox, ConfigForm, Field, SubmitButton } from '@/components/form'
 import { requirePermission } from '@/lib/authz'
 import { db } from '@/lib/db'
+import { updateCalendarSettings } from '@/lib/calendar/actions'
 import { env, isPushConfigured } from '@/lib/env'
 import { mailTransport } from '@/lib/mail'
 import { updateNotificationSettings } from '@/lib/notifications/actions'
@@ -22,6 +23,7 @@ export default async function NotificationSettingsPage() {
     db.notification.count({ where: { OR: [{ pushStatus: 'FAILED' }, { emailStatus: 'FAILED' }] } }),
   ])
   const transport = mailTransport()
+  const waiting = await db.calendarPost.count({ where: { eventId: null } })
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -89,6 +91,20 @@ export default async function NotificationSettingsPage() {
             type="email"
             defaultValue={org.mailFromAddress ?? ''}
             placeholder="time@example.org"
+            className="th-input"
+          />
+        </Field>
+
+        <Field
+          label="Email problems to"
+          name="alertEmail"
+          hint="Told when a scheduled job, the shared calendar or the app itself fails, at most daily for each. If email is not going out, administrators and this person see a warning on their dashboard."
+        >
+          <input
+            id="alertEmail"
+            name="alertEmail"
+            type="email"
+            defaultValue={org.alertEmail ?? ''}
             className="th-input"
           />
         </Field>
@@ -204,6 +220,63 @@ export default async function NotificationSettingsPage() {
 
         <SubmitButton label="Save settings" />
       </ConfigForm>
+
+      <section className="space-y-4 border-t border-border pt-8">
+        <h2 className="text-lg font-semibold">Shared calendar</h2>
+        <p className="text-sm text-muted">
+          Approved time off is added to a Microsoft 365 calendar with the person&apos;s name and
+          leave type, and removed if it is cancelled. Everyone who can see the calendar sees both.
+        </p>
+        {waiting > 0 && (
+          <p className="text-sm text-danger">
+            {waiting} {waiting === 1 ? 'entry has' : 'entries have'} not reached the calendar — see
+            the send-notifications runs under Jobs.
+          </p>
+        )}
+        <ConfigForm action={updateCalendarSettings} successMessage="Calendar settings saved.">
+          <Field
+            label="Calendar mailbox"
+            name="calendarMailbox"
+            hint="The address that owns the calendar. Leave blank to post nothing; entries already there stay."
+          >
+            <input
+              id="calendarMailbox"
+              name="calendarMailbox"
+              type="email"
+              defaultValue={org.calendarMailbox ?? ''}
+              placeholder="calendar@example.org"
+              className="th-input"
+            />
+          </Field>
+          <Field
+            label="Calendar name"
+            name="calendarName"
+            hint="As it appears in that mailbox. Leave blank for its main calendar."
+          >
+            <input
+              id="calendarName"
+              name="calendarName"
+              maxLength={200}
+              defaultValue={org.calendarName ?? ''}
+              className="th-input"
+            />
+          </Field>
+          <Field
+            label="Post time off from"
+            name="calendarPostFrom"
+            hint="Requests with a day on or after this date are posted, including ones already approved. Blank means today."
+          >
+            <input
+              id="calendarPostFrom"
+              name="calendarPostFrom"
+              type="date"
+              defaultValue={org.calendarPostFrom?.toISOString().slice(0, 10) ?? ''}
+              className="th-input"
+            />
+          </Field>
+          <SubmitButton label="Save calendar" />
+        </ConfigForm>
+      </section>
     </div>
   )
 }

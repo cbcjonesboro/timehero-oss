@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
+import { reportError } from '@/lib/alerts'
 import { ForbiddenError, requirePermissionOrThrow } from '@/lib/authz'
 import type { ActionResult } from '@/lib/employees/actions'
 
@@ -19,6 +20,7 @@ function handle(error: unknown): ActionResult {
     return fail('An access role with that name already exists.')
   }
   console.error(error)
+  void reportError(error)
   return fail('Something went wrong. Please try again.')
 }
 

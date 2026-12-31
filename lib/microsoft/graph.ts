@@ -162,3 +162,70 @@ export async function sendMailAs(
     }),
   })
 }
+
+/** The path of a mailbox's calendar: the named one, or its main calendar. */
+export async function findCalendar(
+  tenantId: string,
+  mailbox: string,
+  name: string | null,
+): Promise<string> {
+  const user = `/users/${encodeURIComponent(mailbox)}`
+  if (!name) {
+    await graph(tenantId, `${user}/calendar?$select=id`)
+    return `${user}/calendar`
+  }
+  const list: { value: { id: string; name: string }[] } = await graph(
+    tenantId,
+    `${user}/calendars?$select=id,name&$top=100`,
+  )
+  const found = list.value.find((c) => c.name.toLowerCase() === name.toLowerCase())
+  if (!found) {
+    const names = list.value.map((c) => c.name).join(', ')
+    throw new GraphError(`No calendar named “${name}” in ${mailbox}. It has: ${names}.`)
+  }
+  return `${user}/calendars/${encodeURIComponent(found.id)}`
+}
+
+/** An all-day event that leaves the mailbox showing as free. */
+export async function createCalendarEvent(
+  tenantId: string,
+  calendar: string,
+  event: {
+    transactionId: string
+    title: string
+    start: string
+    endExclusive: string
+    timeZone: string
+  },
+): Promise<string> {
+  const at = (day: string) => ({ dateTime: `${day}T00:00:00`, timeZone: event.timeZone })
+  const created: { id: string } = await graph(tenantId, `${calendar}/events`, {
+    method: 'POST',
+    body: JSON.stringify({
+      subject: event.title,
+      isAllDay: true,
+      start: at(event.start),
+      end: at(event.endExclusive),
+      showAs: 'free',
+      isReminderOn: false,
+      transactionId: event.transactionId,
+    }),
+  })
+  return created.id
+}
+
+export async function deleteCalendarEvent(
+  tenantId: string,
+  mailbox: string,
+  eventId: string,
+): Promise<void> {
+  try {
+    await graph(
+      tenantId,
+      `/users/${encodeURIComponent(mailbox)}/events/${encodeURIComponent(eventId)}`,
+      { method: 'DELETE' },
+    )
+  } catch (error) {
+    if (!(error instanceof GraphError && error.status === 404)) throw error
+  }
+}

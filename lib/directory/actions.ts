@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
+import { reportError } from '@/lib/alerts'
 import { writeAudit } from '@/lib/audit'
 import { ForbiddenError, requirePermissionOrThrow } from '@/lib/authz'
 import { db } from '@/lib/db'
@@ -15,6 +16,7 @@ import { runDirectorySync } from './sync'
 function handle(error: unknown): ActionResult {
   if (error instanceof ForbiddenError) return { ok: false, error: error.message }
   console.error(error)
+  void reportError(error)
   return {
     ok: false,
     error: error instanceof Error ? error.message : 'Something went wrong.',

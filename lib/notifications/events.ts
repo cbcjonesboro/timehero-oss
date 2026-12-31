@@ -200,6 +200,42 @@ export async function notifyResolved(
   )
 }
 
+/**
+ * Approved leave was cancelled. Tells the people who approved it, or were in
+ * its chain — never the one who cancelled, nor the requester. It goes out as a
+ * decision notice: a new type would be a row the previous release cannot read.
+ */
+export async function notifyCancelled(
+  requestId: string,
+  actorId: string,
+  client: Client,
+  reason?: string | null,
+): Promise<number> {
+  const d = await describeSubject({ kind: 'LEAVE', id: requestId }, client)
+  const steps = await client.approvalStep.findMany({
+    where: { leaveRequestId: requestId },
+    select: { approverId: true, decidedById: true },
+  })
+  const recipients = new Set(
+    steps
+      .flatMap((s) => [s.approverId, s.decidedById])
+      .filter((id): id is string => id !== null && id !== actorId && id !== d.requesterId),
+  )
+  return createNotifications(
+    [...recipients].map((recipientId) => ({
+      recipientId,
+      type: 'REQUEST_DECIDED' as const,
+      key: `cancelled:${requestId}:${recipientId}`,
+      title: 'Approved leave cancelled',
+      body:
+        `${d.requesterName}’s approved ${d.what} has been cancelled.` +
+        (reason ? ` “${reason}”` : ''),
+      url: d.url,
+    })),
+    client,
+  )
+}
+
 /** A reminder for one waiting step, in the slot `schedule.ts` named. */
 export async function approvalReminderDrafts(
   subject: Subject,

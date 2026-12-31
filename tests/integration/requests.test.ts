@@ -472,6 +472,8 @@ describe('cancellation', () => {
     expect((await db.leaveRequest.findUniqueOrThrow({ where: { id } })).status).toBe('CANCELLED')
     expect((await steps(id)).map((s) => s.status)).toEqual(['SKIPPED'])
     expect(await usage(id)).toEqual([])
+    // Never approved, so there is nobody to tell that it was withdrawn.
+    expect(await db.notification.count({ where: { key: { startsWith: `cancelled:${id}:` } } })).toBe(0)
   })
 
   it('reverses approved future leave and keeps the original entries', async () => {
@@ -491,6 +493,13 @@ describe('cancellation', () => {
       [date, DAY, 'USAGE_REVERSAL'],
     ])
     expect(await balanceAsOf(requester.id, leaveTypeId, new Date(`${date}T00:00:00Z`))).toBe(2400)
+
+    // The approver hears of it; the person who cancelled does not.
+    const notices = await db.notification.findMany({
+      where: { key: { startsWith: `cancelled:${id}:` } },
+      select: { recipientId: true },
+    })
+    expect(notices).toEqual([{ recipientId: approver.id }])
   })
 
   it('needs a reason when an administrator cancels someone else’s request', async () => {

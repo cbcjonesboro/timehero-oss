@@ -14,6 +14,7 @@
 
 import type { Prisma } from '@prisma/client'
 
+import { clearProblem, reportProblem } from '@/lib/alerts'
 import { db } from '@/lib/db'
 
 export type JobOutcome = {
@@ -65,6 +66,8 @@ export async function runJob(
       },
     })
 
+    await clearProblem(`job:${args.jobName}`)
+
     return { ...outcome, jobRunId: run.id, jobName: args.jobName, periodKey: args.periodKey ?? null }
   } catch (error) {
     await db.jobRun.update({
@@ -75,6 +78,11 @@ export async function runJob(
         error: error instanceof Error ? `${error.name}: ${error.message}` : String(error),
       },
     })
+    await reportProblem(
+      `job:${args.jobName}`,
+      `the ${args.jobName} job failed`,
+      error instanceof Error ? error.message : String(error),
+    )
     throw error
   }
 }

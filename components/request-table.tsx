@@ -20,16 +20,35 @@ export function RequestTable({
   unit,
   showEmployee = false,
   empty,
+  cancellableAfter,
 }: {
   requests: RequestListItem[]
   unit: DisplayUnit
   showEmployee?: boolean
   empty: string
+  /**
+   * The organization's today, on the requester's own list: offers Cancel on
+   * what they may still cancel themselves.
+   */
+  cancellableAfter?: Date
 }) {
   if (requests.length === 0) return <p className="text-sm text-muted">{empty}</p>
 
   const amount = (r: RequestListItem) =>
     formatDuration(r.totalMinutes, { unit, minutesPerDay: r.employee.standardMinutesPerDay })
+
+  const cancellable = (r: RequestListItem) =>
+    cancellableAfter !== undefined &&
+    (r.status === 'PENDING' ||
+      (r.status === 'APPROVED' && r.days.every((d) => d.date > cancellableAfter)))
+  const cancelLink = (r: RequestListItem) => (
+    <Link
+      href={`/requests/${r.id}#cancel`}
+      className="text-sm text-accent underline underline-offset-2"
+    >
+      Cancel
+    </Link>
+  )
 
   return (
     <>
@@ -54,6 +73,7 @@ export function RequestTable({
               </div>
               <ChainPosition request={r} />
             </Link>
+            {cancellable(r) && <div className="px-4 pb-3 text-right">{cancelLink(r)}</div>}
           </li>
         ))}
       </ul>
@@ -68,6 +88,11 @@ export function RequestTable({
               <th className="py-2 pr-4 text-right font-medium">Amount</th>
               <th className="py-2 pr-4 font-medium">Status</th>
               <th className="py-2 font-medium">Approval</th>
+              {cancellableAfter && (
+                <th className="py-2 pl-4">
+                  <span className="sr-only">Actions</span>
+                </th>
+              )}
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
@@ -93,6 +118,9 @@ export function RequestTable({
                 <td className="py-2">
                   <ChainPosition request={r} />
                 </td>
+                {cancellableAfter && (
+                  <td className="py-2 pl-4 text-right">{cancellable(r) && cancelLink(r)}</td>
+                )}
               </tr>
             ))}
           </tbody>

@@ -161,6 +161,10 @@ Our comp-time rule is one row: earned Dec 1–Dec 31, usable until Feb 28 of the
 
 **What an approved log writes.** One `COMP_EARNED` entry against the comp type, at `minutes × compTimeMultiplierBps / 10000` rounded to the nearest minute (a half rounds up), dated on the day worked, with `sourceType = 'OvertimeLog'` and `periodKey = 'OT-<logId>'`. When the day worked is in a benefit year that has since closed, the entry is instead dated on the current year's first day and holds only what that year's rollover would have carried — computed by running the rollover with and without the overtime — with the expiry the carry would have had. See DECISIONS.md.
 
+**CalendarPost** — one entry on the shared calendar: `leaveRequestId` (no relation, so it outlives the request), `startDate`, `endDate`, `title`, `mailbox`, `calendarName`, `eventId` (null until Microsoft accepts it). Unique on `(leaveRequestId, startDate)`. Where to post is `OrgSettings.calendarMailbox`, `calendarName` and `calendarPostFrom`.
+
+**Problem** — something that failed and has not succeeded since: `key`, `message`, `happenedAt`, `alertedAt`. Emailed to `OrgSettings.alertEmail` at most daily; the `email` row drives a banner on the dashboard of administrators and that person.
+
 ## Timesheets
 
 **Timesheet** — `employeeId`, `payPeriodId`, `status` (OPEN | SUBMITTED | APPROVED | REJECTED), `submittedAt`, `resolvedAt`. Unique on `(employeeId, payPeriodId)`, which is what makes the daily `create-timesheets` job safe to re-run. There is no `isLocked`: a timesheet is locked exactly when it is `APPROVED`, and a second column could only disagree with the first. OPEN and REJECTED are editable; SUBMITTED and APPROVED are not, and a trigger refuses any change to their entries. It is the third subject of an `ApprovalStep` (`timesheetId`); a resubmission numbers its steps after the previous round's.

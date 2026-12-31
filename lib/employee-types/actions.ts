@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 
+import { reportError } from '@/lib/alerts'
 import { ForbiddenError, requirePermissionOrThrow } from '@/lib/authz'
 import type { ActionResult } from '@/lib/employees/actions'
 import { removeEmployeeType } from '@/lib/records/service'
@@ -45,6 +46,7 @@ export async function saveEmployeeType(
       }
     }
     console.error(error)
+    void reportError(error)
     return { ok: false, error: 'Something went wrong. Please try again.' }
   }
 }
@@ -66,6 +68,7 @@ export async function deleteEmployeeType(
   } catch (error) {
     if (error instanceof ForbiddenError) return { ok: false, error: error.message }
     console.error(error)
+    void reportError(error)
     return { ok: false, error: 'Something went wrong. Please try again.' }
   }
 }
