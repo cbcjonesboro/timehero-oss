@@ -31,7 +31,8 @@
  */
 
 import { addDays, benefitYearContaining, isSameDay } from '@/lib/accrual/dates'
-import { settleBenefitYear } from '@/lib/accrual/period'
+import { accrueMonth } from '@/lib/accrual/monthly'
+import { settleBenefitYear, settlementFor } from '@/lib/accrual/period'
 import { runRollover } from '@/lib/accrual/rollover'
 import type { ExistingEntry, ProposedEntry } from '@/lib/accrual/types'
 import { db } from '@/lib/db'
@@ -205,6 +206,16 @@ function settleClosingYear(
 ) {
   const policy = closing?.policies.find((p) => p.policy.leaveTypeId === leaveTypeId)?.policy
   const schedule = closing?.payScheduleId ? schedules.get(closing.payScheduleId) : undefined
+  if (closing && policy?.method === 'MONTHLY') {
+    const entry = accrueMonth({
+      employee: closing.employee,
+      policy,
+      benefitYear: closingYear,
+      asOf: closingYear.end,
+      entries,
+    })
+    return settlementFor(entry, entries, closingYear)
+  }
   if (!closing || !policy || policy.method !== 'PER_PAY_PERIOD' || !schedule) {
     return { status: 'complete' } as const
   }

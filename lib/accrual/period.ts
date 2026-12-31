@@ -203,11 +203,20 @@ export function settleBenefitYear(args: Omit<AccruePayPeriodArgs, 'period'>): Ye
   // so this one figure settles every period the year is short, not just the
   // last. Already written, it comes back null.
   const entry = accruePayPeriod({ ...args, period: final })
+  return settlementFor(entry, args.entries, args.benefitYear)
+}
+
+/** Whether an accrual the closing year still lacks may be written. */
+export function settlementFor(
+  entry: ProposedEntry | null,
+  entries: readonly ExistingEntry[],
+  benefitYear: BenefitYear,
+): YearSettlement {
   if (!entry) return { status: 'complete' }
 
-  const yearEnd = toUtcDay(args.benefitYear.end)
-  const yearStart = toUtcDay(args.benefitYear.start)
-  const tracked = args.entries.some((e) => {
+  const yearEnd = toUtcDay(benefitYear.end)
+  const yearStart = toUtcDay(benefitYear.start)
+  const tracked = entries.some((e) => {
     const day = toUtcDay(e.effectiveDate)
     return day >= yearStart && day <= yearEnd
   })

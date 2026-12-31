@@ -28,6 +28,7 @@ import type { PayScheduleInput } from '@/lib/payperiods/generate'
 import { balanceOf } from './balance'
 import { isOnOrBefore, toDateOnly, type BenefitYear } from './dates'
 import { grantLump } from './grant'
+import { accrueMonth } from './monthly'
 import { accruePayPeriod } from './period'
 import type { EmployeeInput, ExistingEntry, PolicyInput, ProposedEntry } from './types'
 
@@ -94,6 +95,8 @@ export function planOpeningBalance(args: OpeningBalanceArgs): OpeningBalancePlan
 
   if (policy?.method === 'ANNUAL_LUMP') {
     keep(grantLump(employee, policy, benefitYear))
+  } else if (policy?.method === 'MONTHLY') {
+    keep(accrueMonth({ employee, policy, benefitYear, asOf, entries: working }))
   } else if (policy?.method === 'PER_PAY_PERIOD' && args.schedule) {
     for (const period of args.periods ?? []) {
       if (!isOnOrBefore(period.endDate, asOf)) continue

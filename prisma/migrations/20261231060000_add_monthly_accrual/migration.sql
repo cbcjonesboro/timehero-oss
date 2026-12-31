@@ -1,0 +1,1 @@
+ALTER TYPE "AccrualMethod" ADD VALUE 'MONTHLY';

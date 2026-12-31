@@ -16,6 +16,7 @@ export const ACCRUABLE_LABELS: Record<string, string> = {
 export const METHOD_LABELS: Record<string, string> = {
   ANNUAL_LUMP: 'Whole allotment at once',
   PER_PAY_PERIOD: 'Spread across pay periods',
+  MONTHLY: 'A twelfth on the first of each month',
 }
 
 export const FIRST_YEAR_LABELS: Record<string, string> = {
@@ -250,7 +251,11 @@ export function LeavePolicyFields({
         </Field>
       </div>
 
-      <Field label="What a new hire receives" name="firstYearGrant">
+      <Field
+        label="What a new hire receives"
+        name="firstYearGrant"
+        hint="With monthly accrual, a mid-month start earns from the next month; choose prorated to also give a share of the month they start."
+      >
         <select
           id="firstYearGrant"
           name="firstYearGrant"

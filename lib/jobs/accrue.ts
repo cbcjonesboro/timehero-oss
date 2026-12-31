@@ -1,7 +1,7 @@
 /**
  * The daily accrual job.
  *
- * It does two things, because both answer the same question — does this
+ * It does three things, because all answer the same question — does this
  * employee have everything they are owed as of today?
  *
  *  1. **Lump grants due.** One `LUMP_GRANT` per employee, leave type and
@@ -9,7 +9,8 @@
  *     The rollover job writes these for everyone on the first day of the year,
  *     but it cannot know about someone hired in March, so the daily run picks
  *     them up on the day their waiting period ends.
- *  2. **Pay periods closing today.** The cumulative-target accrual for every
+ *  2. **The month's share**, for a monthly policy, from the first of the month.
+ *  3. **Pay periods closing today.** The cumulative-target accrual for every
  *     period whose end date is `asOf`.
  *
  * Both are idempotent on their period key, so a retry, a manual trigger during
@@ -28,6 +29,7 @@
 
 import { benefitYearContaining } from '@/lib/accrual/dates'
 import { grantLump } from '@/lib/accrual/grant'
+import { accrueMonth } from '@/lib/accrual/monthly'
 import { accruePayPeriod } from '@/lib/accrual/period'
 import type { ProposedEntry } from '@/lib/accrual/types'
 import { db } from '@/lib/db'
@@ -87,6 +89,27 @@ export async function runAccrual(asOf: Date, run: JobRunContext): Promise<JobOut
           if (grant && grant.effectiveDate <= asOf) {
             proposed.push(grant)
             lumps += 1
+          }
+          continue
+        }
+
+        if (policy.method === 'MONTHLY') {
+          // Asked every day rather than only on the first, so a missed run is
+          // made up the next morning.
+          const accrual = accrueMonth({
+            employee,
+            policy,
+            benefitYear: benefitYearContaining(
+              asOf,
+              org.benefitYearStartMonth,
+              org.benefitYearStartDay,
+            ),
+            asOf,
+            entries,
+          })
+          if (accrual) {
+            proposed.push(accrual)
+            accruals += 1
           }
           continue
         }
