@@ -44,7 +44,7 @@ export default async function EditEmployeePage({
         },
         identities: { orderBy: { createdAt: 'asc' } },
         employeeType: { select: { id: true, name: true } },
-        accessRole: { select: { name: true } },
+        accessRole: { select: { name: true, allPermissions: true } },
         leavePolicies: {
           orderBy: { effectiveFrom: 'desc' },
           include: {
@@ -162,8 +162,11 @@ export default async function EditEmployeePage({
         workWeeks={workWeeks}
         paySchedules={paySchedules}
         employeeTypes={employeeTypes}
-        // Nobody changes their own access, so their own record shows it read-only.
-        accessRoles={employee.id === admin.id ? undefined : accessRoles}
+        // Only a full administrator changes their own access; for anyone else
+        // their own record shows it read-only.
+        accessRoles={
+          employee.id === admin.id && !employee.accessRole?.allPermissions ? undefined : accessRoles
+        }
         accessRoleName={employee.accessRole?.name ?? null}
         submitLabel="Save changes"
         defaults={{

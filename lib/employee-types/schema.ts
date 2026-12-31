@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { recordId } from '@/lib/record-id'
+
 import { EMPLOYMENT_TYPES } from '@/lib/employees/schema'
 
 /**
@@ -31,7 +33,7 @@ export const employeeTypeInput = z.preprocess(
       .transform((v) => v !== undefined),
     /** At most one per leave type, which the field names already guarantee. */
     policies: z
-      .array(z.object({ leaveTypeId: z.cuid(), leavePolicyId: z.cuid() }))
+      .array(z.object({ leaveTypeId: recordId, leavePolicyId: recordId }))
       .refine((list) => new Set(list.map((p) => p.leaveTypeId)).size === list.length, {
         message: 'Choose at most one policy per leave type.',
       }),

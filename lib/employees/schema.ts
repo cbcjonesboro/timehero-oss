@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { recordId } from '@/lib/record-id'
+
 export const EMPLOYMENT_TYPES = ['HOURLY', 'SALARIED_EXEMPT'] as const
 
 const dateString = z
@@ -20,7 +22,7 @@ const optionalDate = z
   .transform((v) => (v === '' || v === undefined ? null : v))
 
 const optionalCuid = z
-  .union([z.literal(''), z.cuid()])
+  .union([z.literal(''), recordId])
   .optional()
   .transform((v) => (v === '' || v === undefined ? null : v))
 
@@ -80,9 +82,9 @@ export const departmentUpdateInput = departmentInput.extend({
  * gaps or duplicates.
  */
 export const approvalChainInput = z.object({
-  employeeId: z.cuid(),
+  employeeId: recordId,
   approverIds: z
-    .array(z.cuid())
+    .array(recordId)
     .max(10, 'An approval chain cannot exceed 10 steps.')
     .refine((ids) => new Set(ids).size === ids.length, {
       message: 'An approver can only appear once in a chain.',

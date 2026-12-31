@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { writeAudit } from '@/lib/audit'
 import type { CurrentUser } from '@/lib/authz'
 import { updateEmployee } from '@/lib/employees/actions'
 import { PERMISSIONS, type Permission } from '@/lib/permissions'
@@ -39,6 +40,7 @@ vi.mock('@/lib/authz', () => ({
 vi.mock('@/lib/db', () => ({
   db: { employee: { findUnique: findEmployee }, $transaction: transaction },
 }))
+vi.mock('@/lib/audit', () => ({ writeAudit: vi.fn(), diff: () => ({ before: {}, after: {} }) }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('next/navigation', () => ({ redirect: vi.fn() }))
 
@@ -81,9 +83,40 @@ beforeEach(() => {
 })
 
 describe('updateEmployee and access', () => {
-  it('refuses anyone changing their own access', async () => {
+  /** Runs the write against a stub with this many full administrators left after it. */
+  function writeLeaving(administrators: number) {
+    transaction.mockImplementationOnce(async (fn: (tx: unknown) => Promise<unknown>) =>
+      fn({
+        employee: {
+          update: vi.fn(async ({ data }: { data: object }) => ({ id: 'owner', ...data })),
+          count: vi.fn(async ({ where }: { where: { accessRole?: { allPermissions?: true } } }) =>
+            where.accessRole?.allPermissions ? administrators : 1,
+          ),
+        },
+      }),
+    )
+    vi.mocked(writeAudit).mockResolvedValue(undefined as never)
+  }
+
+  it('lets a full administrator change their own access when another remains', async () => {
     current.user = actor('owner', [...PERMISSIONS])
     target('owner', ROLE_ID, { permissions: [], allPermissions: true })
+    writeLeaving(1)
+    const result = await updateEmployee('owner', null, form(OTHER_ROLE_ID))
+    expect(result).toEqual({ ok: true })
+  })
+
+  it('refuses the last full administrator removing their own', async () => {
+    current.user = actor('owner', [...PERMISSIONS])
+    target('owner', ROLE_ID, { permissions: [], allPermissions: true })
+    writeLeaving(0)
+    const result = await updateEmployee('owner', null, form(OTHER_ROLE_ID))
+    expect(result).toMatchObject({ ok: false, error: expect.stringMatching(/no full administrator/) })
+  })
+
+  it('refuses anyone else changing their own access', async () => {
+    current.user = actor('owner', [...PERMISSIONS])
+    target('owner', ROLE_ID, { permissions: ['MANAGE_ACCESS'], allPermissions: false })
     const result = await updateEmployee('owner', null, form(OTHER_ROLE_ID))
     expect(result).toMatchObject({ ok: false, error: expect.stringMatching(/your own access/) })
     expect(transaction).not.toHaveBeenCalled()

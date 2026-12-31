@@ -23,20 +23,39 @@ export class AccessError extends Error {
   }
 }
 
+/** Employees who can sign in: active, not departed, directory account enabled. */
+function canSignIn(now: Date) {
+  const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()))
+  return {
+    isActive: true,
+    OR: [{ terminationDate: null }, { terminationDate: { gte: today } }],
+    identities: { none: { directoryAccountEnabled: false } },
+  }
+}
+
 /** Throws unless at least one employee who can sign in may manage access. */
 export async function assertSomeoneManagesAccess(tx: Tx, now: Date = new Date()): Promise<void> {
-  const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()))
   const holders = await tx.employee.count({
-    where: {
-      ...holdersWhere(['MANAGE_ACCESS']),
-      isActive: true,
-      OR: [{ terminationDate: null }, { terminationDate: { gte: today } }],
-      identities: { none: { directoryAccountEnabled: false } },
-    },
+    where: { ...holdersWhere(['MANAGE_ACCESS']), ...canSignIn(now) },
   })
   if (holders === 0) {
     throw new AccessError(
       'That would leave nobody able to manage access. Give someone else a role with “Manage access” first.',
+    )
+  }
+}
+
+/**
+ * Throws unless someone who can sign in is still a full administrator. For any
+ * change to a record that was one.
+ */
+export async function assertFullAdministratorRemains(tx: Tx, now: Date = new Date()): Promise<void> {
+  const administrators = await tx.employee.count({
+    where: { accessRole: { allPermissions: true }, ...canSignIn(now) },
+  })
+  if (administrators === 0) {
+    throw new AccessError(
+      'That would leave no full administrator. Make someone else an Administrator first.',
     )
   }
 }

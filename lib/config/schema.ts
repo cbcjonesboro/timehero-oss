@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { recordId } from '@/lib/record-id'
+
 /**
  * Validation for the configuration layer: org settings, pay schedules,
  * holidays, leave types, policies, rollover rules and carryover windows.
@@ -216,7 +218,7 @@ const optionalMinutes = z
 export const leavePolicyInput = z
   .object({
     name: z.string().trim().min(1, 'Name is required.').max(100),
-    leaveTypeId: z.cuid(),
+    leaveTypeId: recordId,
     method: z.enum(ACCRUAL_METHODS),
     annualMinutes: minutes('Annual allotment'),
     maxBalanceMinutes: optionalMinutes,
@@ -237,8 +239,8 @@ export const leavePolicyInput = z
 
 export const employeePolicyInput = z
   .object({
-    employeeId: z.cuid(),
-    leavePolicyId: z.cuid(),
+    employeeId: recordId,
+    leavePolicyId: recordId,
     annualMinutesOverride: optionalMinutes,
     effectiveFrom: dateString,
     effectiveTo: z
@@ -312,7 +314,7 @@ function refineCap<T extends { capBasis: string; capValue: number }>(
 
 export const rolloverRuleInput = z
   .object({
-    leaveTypeId: z.cuid(),
+    leaveTypeId: recordId,
     ...capFields,
     carriedExpiresAfterDays: z
       .union([z.literal(''), z.coerce.number().int().min(1).max(366)])
@@ -324,7 +326,7 @@ export const rolloverRuleInput = z
 export const carryoverWindowInput = z
   .object({
     name: z.string().trim().min(1, 'Name is required.').max(100),
-    leaveTypeId: z.cuid(),
+    leaveTypeId: recordId,
 
     earnedFromMonth: z.coerce.number().int().min(1).max(12),
     earnedFromDay: z.coerce.number().int().min(1).max(31),

@@ -76,7 +76,7 @@ describe('employeeInput', () => {
 
   it('reads no access role as null, and rejects one that is not an id', () => {
     expect(employeeInput.safeParse(form()).data?.accessRoleId).toBeNull()
-    expect(employeeInput.safeParse(form({ accessRoleId: 'ADMIN' })).success).toBe(false)
+    expect(employeeInput.safeParse(form({ accessRoleId: 'not an id' })).success).toBe(false)
   })
 })
 
