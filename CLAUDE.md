@@ -66,6 +66,8 @@ lib/timesheets/  hourly timesheets: weekly overtime and the day grid (pure), the
                  transactional service (same chain again), the period report and export
 lib/notifications/  which channels (pure), escalation slots (pure), creating rows inside
                  the caller's transaction, the approval events, push and email delivery
+lib/records/     deleting unused configuration records: what blocks a delete (pure) and the
+                 transactional service
 lib/reports/     the /reports queries, their filters and CSV rows (pure)
 lib/import/      the one-time import: CSV rows (pure) and the transactional service;
                  opening balances are planned by lib/accrual/opening.ts

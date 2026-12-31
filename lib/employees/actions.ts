@@ -8,8 +8,14 @@ import { diff, writeAudit } from '@/lib/audit'
 import { ForbiddenError, requirePermissionOrThrow, type CurrentUser } from '@/lib/authz'
 import { db } from '@/lib/db'
 import { can, effectivePermissions, outranksOrEquals } from '@/lib/permissions'
+import { removeDepartment, updateDepartment } from '@/lib/records/service'
 
-import { approvalChainInput, departmentInput, employeeInput } from './schema'
+import {
+  approvalChainInput,
+  departmentInput,
+  departmentUpdateInput,
+  employeeInput,
+} from './schema'
 import { createEmployeeRecord } from './service'
 
 export type ActionResult =
@@ -245,6 +251,51 @@ export async function createDepartment(
     if (isUniqueViolation(error)) {
       return fail('A department with that name already exists.')
     }
+    return handle(error)
+  }
+}
+
+export async function saveDepartment(
+  departmentId: string,
+  _previousState: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  try {
+    const actor = await requirePermissionOrThrow('MANAGE_EMPLOYEES')
+
+    const parsed = departmentUpdateInput.safeParse(Object.fromEntries(formData))
+    if (!parsed.success) {
+      return fail('Please correct the errors below.', parsed.error.flatten().fieldErrors)
+    }
+
+    const result = await updateDepartment(actor.id, departmentId, parsed.data)
+    if (!result.ok) return result
+
+    revalidatePath('/admin/departments')
+    revalidatePath('/admin/employees')
+    return { ok: true }
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      return fail('A department with that name already exists.')
+    }
+    return handle(error)
+  }
+}
+
+export async function deleteDepartment(
+  departmentId: string,
+  _previousState?: ActionResult | null,
+  _formData?: FormData,
+): Promise<ActionResult> {
+  try {
+    const actor = await requirePermissionOrThrow('MANAGE_EMPLOYEES')
+
+    const result = await removeDepartment(actor.id, departmentId)
+    if (!result.ok) return result
+
+    revalidatePath('/admin/departments')
+    return { ok: true }
+  } catch (error) {
     return handle(error)
   }
 }

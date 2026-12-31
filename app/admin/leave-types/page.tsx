@@ -1,19 +1,31 @@
 import Link from 'next/link'
 
 import { ACCRUABLE_LABELS, LeaveTypeFields } from '@/components/config-fields'
+import { DeleteRecord } from '@/components/delete-record'
 import { ConfigForm, SubmitButton } from '@/components/form'
 import { requirePermission } from '@/lib/authz'
-import { saveLeaveType } from '@/lib/config/actions'
+import { deleteLeaveType, saveLeaveType } from '@/lib/config/actions'
 import { db } from '@/lib/db'
+import { leaveTypeBlocker } from '@/lib/records/usage'
 
 export const metadata = { title: 'Leave types · TimeHero' }
-
 
 export default async function LeaveTypesPage() {
   await requirePermission('MANAGE_POLICIES')
   const types = await db.leaveType.findMany({
     orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-    include: { _count: { select: { policies: true } } },
+    include: {
+      _count: {
+        select: {
+          policies: true,
+          ledgerEntries: true,
+          leaveRequests: true,
+          timeEntries: true,
+          typeDefaults: true,
+          compFor: true,
+        },
+      },
+    },
   })
 
   return (
@@ -54,6 +66,10 @@ export default async function LeaveTypesPage() {
                 <Link href={`/admin/leave-types/${t.id}`} className="text-sm text-accent hover:underline">
                   Edit<span className="sr-only"> {t.name}</span>
                 </Link>
+                <DeleteRecord
+                  action={deleteLeaveType.bind(null, t.id)}
+                  blocker={leaveTypeBlocker(t._count)}
+                />
               </li>
             ))}
           </ul>

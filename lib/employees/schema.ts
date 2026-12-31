@@ -65,6 +65,13 @@ export const departmentInput = z.object({
   name: z.string().trim().min(1, 'Name is required.').max(100),
 })
 
+export const departmentUpdateInput = departmentInput.extend({
+  isActive: z
+    .union([z.literal('true'), z.literal('on')])
+    .optional()
+    .transform((v) => v !== undefined),
+})
+
 /**
  * A chain is an ordered list of approver ids. Steps are derived from array
  * position, so the client never sends step numbers that could arrive with

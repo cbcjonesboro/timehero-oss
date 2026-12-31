@@ -8,6 +8,7 @@ import { db } from '@/lib/db'
 import type { ActionResult } from '@/lib/employees/actions'
 import { accruableBy, overlapsAny } from '@/lib/employees/assignments'
 import { syncPayPeriodsFor } from '@/lib/payperiods/sync'
+import { removeLeavePolicy, removeLeaveType } from '@/lib/records/service'
 
 import {
   carryoverWindowInput,
@@ -299,6 +300,25 @@ export async function saveLeaveType(
   }
 }
 
+/** Deletes a leave type nothing refers to. One in use is retired instead. */
+export async function deleteLeaveType(
+  leaveTypeId: string,
+  _previousState?: ActionResult | null,
+  _formData?: FormData,
+): Promise<ActionResult> {
+  try {
+    const actor = await requirePermissionOrThrow('MANAGE_POLICIES')
+
+    const result = await removeLeaveType(actor.id, leaveTypeId)
+    if (!result.ok) return result
+
+    revalidatePath('/admin/leave-types')
+    return { ok: true }
+  } catch (error) {
+    return handle(error)
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Leave policies
 // ---------------------------------------------------------------------------
@@ -354,29 +374,8 @@ export async function deleteLeavePolicy(
   try {
     const actor = await requirePermissionOrThrow('MANAGE_POLICIES')
 
-    const before = await db.leavePolicy.findUnique({
-      where: { id: leavePolicyId },
-      include: { _count: { select: { assignments: true, typeDefaults: true } } },
-    })
-    if (!before) return fail('That policy no longer exists.')
-
-    const { _count, ...row } = before
-    if (_count.assignments > 0 || _count.typeDefaults > 0) {
-      return fail(
-        'This policy has been assigned to employees or is an employee type default, so it is kept for their history. Untick Active to retire it instead.',
-      )
-    }
-
-    // The foreign keys are the backstop if an assignment lands after the check.
-    await db.leavePolicy.delete({ where: { id: leavePolicyId } })
-
-    await writeAudit({
-      actorId: actor.id,
-      action: 'leavePolicy.delete',
-      entityType: 'LeavePolicy',
-      entityId: leavePolicyId,
-      before: row,
-    })
+    const result = await removeLeavePolicy(actor.id, leavePolicyId)
+    if (!result.ok) return result
 
     revalidatePath('/admin/leave-policies')
     return { ok: true }
