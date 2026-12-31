@@ -36,6 +36,8 @@ export const employeeInput = z
     hireDate: dateString,
     terminationDate: optionalDate,
     departmentId: optionalCuid,
+    /// Null follows the default work week.
+    workWeekId: optionalCuid,
     /// Without one, nothing accrues per pay period and no timesheet is made.
     payScheduleId: optionalCuid,
     /// On a new employee, the type whose policies they start on. Afterwards

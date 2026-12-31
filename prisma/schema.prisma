@@ -166,6 +166,10 @@ model OrgSettings {
   /// accident. Any day may still be requested — a church works Sundays.
   workWeekDays Int[] @default([1, 2, 3, 4, 5])
 
+  /// Holidays from this date on earn comp time for exempt staff whose work week
+  /// does not include that weekday. Null switches holiday comp off.
+  holidayCompFrom DateTime? @db.Date
+
   /// ISO weekday the FLSA workweek starts on, 1 = Monday … 7 = Sunday.
   /// Overtime is counted per workweek, and a workweek is fixed by the
   /// employer — it need not line up with the pay period.
@@ -221,6 +225,21 @@ model OrgLogo {
   @@map("org_logo")
 }
 
+/// A named set of working days, for staff whose week differs from the default.
+model WorkWeek {
+  id   String @id @default(cuid())
+  name String @unique
+  /// ISO weekdays, 1 = Monday … 7 = Sunday.
+  days Int[]
+
+  employees Employee[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("work_weeks")
+}
+
 model Department {
   id   String @id @default(cuid())
   name String @unique
@@ -256,6 +275,10 @@ model Employee {
 
   departmentId String?
   department   Department? @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+
+  /// The days they normally work. Null follows `OrgSettings.workWeekDays`.
+  workWeekId String?
+  workWeek   WorkWeek? @relation(fields: [workWeekId], references: [id], onDelete: Restrict)
 
   /// What "a day" means for this person. Drives the request increment picker
   /// and day-based rollover caps.
@@ -1158,6 +1181,8 @@ model SignInLinkRequest {
 // ---------------------------------------------------------------------------
 
 enum NotificationType {
+  /// Comp time was added for a holiday outside your work week.
+  HOLIDAY_COMP
   /// A leave request, overtime log or timesheet is waiting on you — when it
   /// arrives, and as escalating reminders while it waits.
   APPROVAL_WAITING

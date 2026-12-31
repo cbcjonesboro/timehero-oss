@@ -127,6 +127,15 @@ export const orgSettingsInput = z.preprocess(
       workWeekDays: z
         .array(z.number().int().min(1).max(7))
         .min(1, 'Choose at least one working day.'),
+      /// Blank switches holiday comp off.
+      holidayCompFrom: z
+        .union([z.literal(''), z.iso.date('Use the date picker (YYYY-MM-DD).')])
+        .optional()
+        .transform((v) => (v ? new Date(`${v}T00:00:00.000Z`) : null)),
+    })
+    .refine((v) => !v.holidayCompFrom || v.compLeaveTypeId, {
+      path: ['holidayCompFrom'],
+      message: 'Choose the leave type comp is banked into first.',
     })
     .refine((v) => isRealMonthDay(v.benefitYearStartMonth, v.benefitYearStartDay), {
       path: ['benefitYearStartDay'],
@@ -371,3 +380,13 @@ export const carryoverWindowInput = z
       }
     }
   })
+
+export const workWeekInput = z.preprocess(
+  collectWorkWeek,
+  z.object({
+    name: z.string().trim().min(1, 'Name is required.').max(100),
+    workWeekDays: z
+      .array(z.number().int().min(1).max(7))
+      .min(1, 'Choose at least one working day.'),
+  }),
+)

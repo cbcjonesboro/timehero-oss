@@ -6,7 +6,7 @@ import { requireUser } from '@/lib/authz'
 import { db } from '@/lib/db'
 import { env } from '@/lib/env'
 import { markRead, savePreferences } from '@/lib/notifications/actions'
-import { DEFAULT_PREFERENCE, NOTIFICATION_LABELS, NOTIFICATION_TYPES } from '@/lib/notifications/channels'
+import { ALWAYS_ENABLED_TYPES, DEFAULT_PREFERENCE, NOTIFICATION_LABELS, NOTIFICATION_TYPES } from '@/lib/notifications/channels'
 import { availableChannels, recentNotifications } from '@/lib/notifications/queries'
 import { orgSettingsOrThrow } from '@/lib/ledger/policies'
 import { canAny } from '@/lib/permissions'
@@ -42,7 +42,7 @@ export default async function NotificationsPage() {
   // switch off a channel that is simply not on offer right now.
   const visible = NOTIFICATION_TYPES.filter(
     (t) =>
-      channels.enabledTypes.includes(t) &&
+      (channels.enabledTypes.includes(t) || ALWAYS_ENABLED_TYPES.includes(t)) &&
       (!NOTIFICATION_LABELS[t].forPermissions ||
         canAny(user, NOTIFICATION_LABELS[t].forPermissions)),
   )

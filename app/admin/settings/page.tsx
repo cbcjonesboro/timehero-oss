@@ -3,7 +3,7 @@ import { Logo } from '@/components/logo'
 import { requirePermission } from '@/lib/authz'
 import { removeLogo, saveLogo } from '@/lib/branding/actions'
 import { logoInfo } from '@/lib/branding/queries'
-import { updateOrgSettings } from '@/lib/config/actions'
+import { deleteWorkWeek, saveWorkWeek, updateOrgSettings } from '@/lib/config/actions'
 import { WEEKDAYS } from '@/lib/config/schema'
 import { db } from '@/lib/db'
 
@@ -17,7 +17,7 @@ const MONTHS = [
 export default async function SettingsPage() {
   await requirePermission('MANAGE_SETTINGS')
   const logo = await logoInfo()
-  const [settings, compTypes] = await Promise.all([
+  const [settings, compTypes, workWeeks] = await Promise.all([
     db.orgSettings.findUnique({ where: { id: 1 } }),
     // Only types hourly staff cannot hold may receive comp (rule 4).
     db.leaveType.findMany({
@@ -25,6 +25,7 @@ export default async function SettingsPage() {
       select: { id: true, name: true },
       orderBy: { sortOrder: 'asc' },
     }),
+    db.workWeek.findMany({ orderBy: { name: 'asc' } }),
   ])
 
   return (
@@ -173,9 +174,9 @@ export default async function SettingsPage() {
         </fieldset>
 
         <fieldset className="space-y-3 rounded-lg border border-border p-4">
-          <legend className="px-1 text-sm font-semibold">Working week</legend>
+          <legend className="px-1 text-sm font-semibold">Default working week</legend>
           <p className="text-xs text-muted">
-            The days a leave request fills in by default. A range spanning a weekend starts
+            For everyone not given another work week below. A leave request fills these in; a range spanning a weekend starts
             with the weekend set to no leave; any day can still be requested.
           </p>
           <Field label="Working days" name="workWeekDays">
@@ -284,10 +285,49 @@ export default async function SettingsPage() {
               className="th-input"
             />
           </Field>
+
+          <Field
+            label="Give holiday comp for holidays from"
+            name="holidayCompFrom"
+            hint="Exempt staff get a holiday's hours as comp time when it falls outside their work week. Added automatically from this date on. Leave blank to switch off."
+          >
+            <input
+              id="holidayCompFrom"
+              name="holidayCompFrom"
+              type="date"
+              defaultValue={settings?.holidayCompFrom?.toISOString().slice(0, 10) ?? ''}
+              className="th-input"
+            />
+          </Field>
         </fieldset>
 
         <SubmitButton label="Save settings" />
       </ConfigForm>
+
+      <section className="space-y-4 border-t border-border pt-8">
+        <h2 className="text-lg font-semibold">Other work weeks</h2>
+        <p className="text-sm text-muted">
+          For staff whose days differ from the default. Choose one on a person&rsquo;s record.
+        </p>
+        {workWeeks.map((week) => (
+          <div key={week.id} className="th-card space-y-3 p-4">
+            <ConfigForm action={saveWorkWeek.bind(null, week.id)} successMessage="Work week saved.">
+              <WorkWeekFields prefix={week.id} name={week.name} days={week.days} />
+              <SubmitButton label={`Save ${week.name}`} />
+            </ConfigForm>
+            <ActionButton
+              action={deleteWorkWeek.bind(null, week.id)}
+              label={`Delete ${week.name}`}
+              variant="danger"
+              confirmLabel="Confirm delete"
+            />
+          </div>
+        ))}
+        <ConfigForm action={saveWorkWeek.bind(null, null)} successMessage="Work week added.">
+          <WorkWeekFields prefix="new" />
+          <SubmitButton label="Add work week" />
+        </ConfigForm>
+      </section>
 
       <section className="space-y-4 border-t border-border pt-8">
         <h2 className="text-lg font-semibold">Logo</h2>
@@ -319,5 +359,44 @@ export default async function SettingsPage() {
         )}
       </section>
     </div>
+  )
+}
+
+/** Plain inputs rather than `Field`, whose ids would repeat from form to form. */
+function WorkWeekFields({
+  prefix,
+  name,
+  days = [],
+}: {
+  prefix: string
+  name?: string
+  days?: number[]
+}) {
+  return (
+    <fieldset className="space-y-2">
+      <label className="block text-sm font-medium" htmlFor={`name-${prefix}`}>
+        Work week name
+      </label>
+      <input
+        id={`name-${prefix}`}
+        name="name"
+        required
+        maxLength={100}
+        defaultValue={name}
+        className="th-input"
+      />
+      <div className="flex flex-wrap gap-x-5 gap-y-2">
+        {WEEKDAYS.map((day) => (
+          <label key={day.iso} className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              name={`workWeekDay${day.iso}`}
+              defaultChecked={days.includes(day.iso)}
+            />
+            {day.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
   )
 }

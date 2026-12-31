@@ -61,6 +61,7 @@ lib/requests/    leave requests: chain snapshot and advance (pure), day rules, t
 lib/overtime/    overtime logs: schema, the transactional service (same chain as
                  requests), and the reads behind the overtime and approval pages
 lib/dashboard/   the employee dashboard — next accrual and forfeit read off the projection
+lib/holidays/    holiday comp for holidays outside someone's work week (pure)
 lib/history/     the history heatmap grid (pure) and the days it is drawn from
 lib/timesheets/  hourly timesheets: weekly overtime and the day grid (pure), the
                  transactional service (same chain again), the period report and export
