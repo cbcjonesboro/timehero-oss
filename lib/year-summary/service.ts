@@ -73,6 +73,12 @@ export async function buildSummaries(
       const entries = (ledger.get(type.id) ?? []).filter(
         (e) => toUtcDay(e.effectiveDate) <= toUtcDay(today),
       )
+      const ahead = (ledger.get(type.id) ?? []).filter(
+        (e) =>
+          e.kind === 'LUMP_GRANT' &&
+          toUtcDay(e.effectiveDate) > toUtcDay(today) &&
+          toUtcDay(e.effectiveDate) <= toUtcDay(year.end),
+      )
       const policy = policies.find((p) => p.policy.leaveTypeId === type.id)?.policy
       const thisYear = entries.filter((e) => toUtcDay(e.effectiveDate) >= toUtcDay(year.start))
       const rolled = thisYear.filter((e) => e.periodKey?.startsWith(`${year.label}-ROLLOVER`))
@@ -102,6 +108,8 @@ export async function buildSummaries(
         name: type.name,
         availableMinutes,
         carriedMinutes,
+        upcoming:
+          ahead.length > 0 ? { minutes: sum(ahead), from: ahead[0].effectiveDate } : null,
         notCarriedMinutes: corrections.length > 0 ? 0 : Math.max(0, forfeited - carriedMinutes),
         newMinutes: sum(
           thisYear.filter((e) =>

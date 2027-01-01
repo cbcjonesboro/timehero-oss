@@ -15,6 +15,8 @@ export type SummaryType = {
   notCarriedMinutes: number
   /** Granted, accrued or earned in the new year so far. */
   newMinutes: number
+  /** A grant dated later in the year, such as after a new hire's waiting period. */
+  upcoming: { minutes: number; from: Date } | null
   /** Manual corrections dated in the new year. */
   adjustedMinutes: number
   /** When the carried time stops being usable, if it does. */
@@ -80,6 +82,15 @@ export function summaryBody(args: {
     formatDuration(minutes, { unit: args.unit, minutesPerDay: args.minutesPerDay })
 
   const blocks = args.types.map((t) => {
+    const later = t.upcoming
+      ? `${show(t.upcoming.minutes)}, available starting ${date(t.upcoming.from)}`
+      : null
+    // Nothing yet: say when it arrives, without a yearly figure that a
+    // prorated first grant would seem to contradict.
+    if (later && t.availableMinutes === 0 && t.carriedMinutes === 0) {
+      return [`${t.name}: ${later}`, carryRules(t, show).join(' ')].join('\n')
+    }
+
     const parts = [
       `Carried over from last year: ${show(t.carriedMinutes)}`,
       t.notCarriedMinutes > 0 ? `not carried over: ${show(t.notCarriedMinutes)}` : null,
@@ -99,9 +110,14 @@ export function summaryBody(args: {
         : null,
     ].filter(Boolean)
 
-    return [`${t.name}: ${show(t.availableMinutes)} available`, parts.join('; '), rules.join(' ')].join(
-      '\n',
-    )
+    return [
+      `${t.name}: ${show(t.availableMinutes)} available`,
+      later ? `Also ${later}.` : null,
+      parts.join('; '),
+      rules.join(' '),
+    ]
+      .filter(Boolean)
+      .join('\n')
   })
 
   return [`Here is where your time off stands for ${args.year}.`, ...blocks].join('\n\n')
