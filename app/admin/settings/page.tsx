@@ -21,7 +21,7 @@ export default async function SettingsPage() {
     db.orgSettings.findUnique({ where: { id: 1 } }),
     // Only types hourly staff cannot hold may receive comp (rule 4).
     db.leaveType.findMany({
-      where: { isActive: true, accruableBy: 'EXEMPT_ONLY' },
+      where: { isActive: true, trackedOnly: false, accruableBy: 'EXEMPT_ONLY' },
       select: { id: true, name: true },
       orderBy: { sortOrder: 'asc' },
     }),

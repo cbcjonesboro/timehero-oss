@@ -57,12 +57,18 @@ export async function createAdjustment(
       }),
       db.leaveType.findUnique({
         where: { id: leaveTypeId },
-        select: { id: true, name: true, accruableBy: true },
+        select: { id: true, name: true, accruableBy: true, trackedOnly: true },
       }),
     ])
 
     if (!employee) return fail('That employee no longer exists.')
     if (!leaveType) return fail('That leave type no longer exists.')
+
+    if (leaveType.trackedOnly) {
+      return fail(`${leaveType.name} is tracked only and keeps no balance.`, {
+        leaveTypeId: ['Choose a type that keeps a balance.'],
+      })
+    }
 
     // Rule 4 in CLAUDE.md, at the one boundary that could otherwise go round
     // it. The database trigger only fires on `kind = 'COMP_EARNED'`, so

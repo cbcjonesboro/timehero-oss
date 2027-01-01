@@ -308,10 +308,10 @@ export async function previewRequest(input: unknown): Promise<RequestPreview> {
       db.employee.findUniqueOrThrow({ where: { id: employeeId }, select: { employmentType: true } }),
       db.leaveType.findUnique({
         where: { id: parsed.data.leaveTypeId },
-        select: { isActive: true, accruableBy: true },
+        select: { isActive: true, accruableBy: true, trackedOnly: true },
       }),
     ])
-    if (!leaveType?.isActive || !accruableBy(leaveType.accruableBy, employee.employmentType)) {
+    if (!leaveType?.isActive || leaveType.trackedOnly || !accruableBy(leaveType.accruableBy, employee.employmentType)) {
       return { ok: false }
     }
 

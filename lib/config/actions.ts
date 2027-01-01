@@ -73,9 +73,9 @@ export async function updateOrgSettings(
     if (parsed.data.compLeaveTypeId) {
       const type = await db.leaveType.findUnique({
         where: { id: parsed.data.compLeaveTypeId },
-        select: { isActive: true, accruableBy: true },
+        select: { isActive: true, accruableBy: true, trackedOnly: true },
       })
-      if (!type?.isActive || type.accruableBy !== 'EXEMPT_ONLY') {
+      if (type?.trackedOnly || !type?.isActive || type.accruableBy !== 'EXEMPT_ONLY') {
         return fail('Please correct the errors below.', {
           compLeaveTypeId: ['Choose an active leave type that only exempt staff can hold.'],
         })
@@ -349,6 +349,16 @@ export async function deleteHoliday(
 // Leave types
 // ---------------------------------------------------------------------------
 
+const NO_BALANCE = 'That leave type is tracked only and keeps no balance.'
+
+async function isTrackedOnly(leaveTypeId: string) {
+  const type = await db.leaveType.findUnique({
+    where: { id: leaveTypeId },
+    select: { trackedOnly: true },
+  })
+  return type?.trackedOnly ?? false
+}
+
 export async function saveLeaveType(
   leaveTypeId: string | null,
   _previousState: ActionResult | null,
@@ -366,9 +376,41 @@ export async function saveLeaveType(
       ? await db.leaveType.findUnique({ where: { id: leaveTypeId } })
       : null
 
+    // Switching a type between the two kinds would strand whatever already
+    // depends on the old one: a balance, a policy, or requests with no usage.
+    if (before && before.trackedOnly !== parsed.data.trackedOnly) {
+      const used = await db.leaveType.findUniqueOrThrow({
+        where: { id: before.id },
+        select: {
+          _count: {
+            select: {
+              policies: true,
+              carryoverWindows: true,
+              ledgerEntries: true,
+              leaveRequests: true,
+              timeEntries: true,
+              compFor: true,
+              typeDefaults: true,
+            },
+          },
+          rolloverRule: { select: { id: true } },
+        },
+      })
+      if (used.rolloverRule || Object.values(used._count).some((n) => n > 0)) {
+        return fail('This type is already in use, so whether it keeps a balance cannot change.', {
+          trackedOnly: ['Retire this type and add a new one instead.'],
+        })
+      }
+    }
+
+    // A tracked-only type has nothing to carry over or overdraw.
+    const data = parsed.data.trackedOnly
+      ? { ...parsed.data, countsTowardRollover: false, allowsNegativeBalance: false }
+      : parsed.data
+
     const row = leaveTypeId
-      ? await db.leaveType.update({ where: { id: leaveTypeId }, data: parsed.data })
-      : await db.leaveType.create({ data: parsed.data })
+      ? await db.leaveType.update({ where: { id: leaveTypeId }, data })
+      : await db.leaveType.create({ data })
 
     await writeAudit({
       actorId: actor.id,
@@ -421,6 +463,7 @@ export async function saveLeavePolicy(
     if (!parsed.success) {
       return fail('Please correct the errors below.', parsed.error.flatten().fieldErrors)
     }
+    if (await isTrackedOnly(parsed.data.leaveTypeId)) return fail(NO_BALANCE)
 
     const before = leavePolicyId
       ? await db.leavePolicy.findUnique({ where: { id: leavePolicyId } })
@@ -642,6 +685,7 @@ export async function saveRolloverRule(
       return fail('Please correct the errors below.', parsed.error.flatten().fieldErrors)
     }
     const { leaveTypeId, ...rest } = parsed.data
+    if (await isTrackedOnly(leaveTypeId)) return fail(NO_BALANCE)
 
     const before = await db.rolloverRule.findUnique({ where: { leaveTypeId } })
     const row = await db.rolloverRule.upsert({
@@ -678,6 +722,8 @@ export async function saveCarryoverWindow(
     if (!parsed.success) {
       return fail('Please correct the errors below.', parsed.error.flatten().fieldErrors)
     }
+
+    if (await isTrackedOnly(parsed.data.leaveTypeId)) return fail(NO_BALANCE)
 
     const before = windowId
       ? await db.carryoverWindow.findUnique({ where: { id: windowId } })

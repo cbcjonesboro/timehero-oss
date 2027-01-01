@@ -22,7 +22,7 @@ const LIST_SELECT = {
   totalMinutes: true,
   submittedAt: true,
   employee: { select: { id: true, firstName: true, lastName: true, standardMinutesPerDay: true } },
-  leaveType: { select: { id: true, name: true, colorHex: true } },
+  leaveType: { select: { id: true, name: true, colorHex: true, trackedOnly: true } },
   days: { select: { date: true }, orderBy: { date: 'asc' } },
   steps: {
     select: { id: true, step: true, approverId: true, status: true, approver: PERSON },
@@ -44,7 +44,7 @@ export async function requestDetail(id: string) {
       employee: {
         select: { id: true, firstName: true, lastName: true, standardMinutesPerDay: true },
       },
-      leaveType: { select: { id: true, name: true, colorHex: true } },
+      leaveType: { select: { id: true, name: true, colorHex: true, trackedOnly: true } },
       days: { select: { date: true, minutes: true }, orderBy: { date: 'asc' } },
       steps: {
         select: {

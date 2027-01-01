@@ -7,13 +7,14 @@
  */
 
 import { balanceOf } from '@/lib/accrual/balance'
-import { addDays } from '@/lib/accrual/dates'
+import { addDays, benefitYearContaining } from '@/lib/accrual/dates'
 import { projectEntries } from '@/lib/accrual/projection'
 import type { CurrentUser } from '@/lib/authz'
 import { db } from '@/lib/db'
 import { accruableBy } from '@/lib/ledger/policies'
 import { loadLeaveContext } from '@/lib/requests/context'
 
+import { summariseOtherLeave, type OtherLeaveYear } from './other-leave'
 import { bookedAfter, nextAccrual, nextLoss, type NextAccrual, type ProjectedLoss } from './summary'
 
 export type LeaveTypeSummary = {
@@ -44,7 +45,7 @@ export async function leaveSummariesFor(
   today: Date,
 ): Promise<LeaveTypeSummary[]> {
   const types = await db.leaveType.findMany({
-    where: { isActive: true },
+    where: { isActive: true, trackedOnly: false },
     select: { id: true, name: true, colorHex: true, accruableBy: true },
     orderBy: { sortOrder: 'asc' },
   })
@@ -94,5 +95,46 @@ export async function leaveSummariesFor(
           loss: nextLoss(projected, today),
         }
       }),
+  )
+}
+
+/** Tracked-only leave from the current benefit year on, approved or waiting. */
+export async function otherLeaveFor(
+  employeeId: string,
+  org: { benefitYearStartMonth: number; benefitYearStartDay: number },
+  today: Date,
+): Promise<OtherLeaveYear[]> {
+  const yearOf = (date: Date) =>
+    benefitYearContaining(date, org.benefitYearStartMonth, org.benefitYearStartDay)
+  const days = await db.leaveRequestDay.findMany({
+    where: {
+      date: { gte: yearOf(today).start },
+      leaveRequest: {
+        employeeId,
+        status: { in: ['PENDING', 'APPROVED'] },
+        leaveType: { trackedOnly: true },
+      },
+    },
+    select: {
+      date: true,
+      minutes: true,
+      leaveRequest: {
+        select: {
+          status: true,
+          leaveType: { select: { id: true, name: true, colorHex: true, sortOrder: true } },
+        },
+      },
+    },
+  })
+
+  return summariseOtherLeave(
+    days.map((d) => ({
+      date: d.date,
+      minutes: d.minutes,
+      approved: d.leaveRequest.status === 'APPROVED',
+      type: d.leaveRequest.leaveType,
+    })),
+    today,
+    (date) => yearOf(date).label,
   )
 }

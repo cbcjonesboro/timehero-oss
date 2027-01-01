@@ -58,9 +58,15 @@ export default async function LeaveTypesPage() {
                   </div>
                   <div className="text-xs text-muted">
                     {ACCRUABLE_LABELS[t.accruableBy]} ·{' '}
-                    {t.countsTowardRollover ? 'rolls over' : 'does not roll over'} ·{' '}
                     {t.requiresApproval ? 'needs approval' : 'no approval'} ·{' '}
-                    {t._count.policies} {t._count.policies === 1 ? 'policy' : 'policies'}
+                    {t.trackedOnly ? (
+                      'tracked only'
+                    ) : (
+                      <>
+                        {t.countsTowardRollover ? 'rolls over' : 'does not roll over'} ·{' '}
+                        {t._count.policies} {t._count.policies === 1 ? 'policy' : 'policies'}
+                      </>
+                    )}
                   </div>
                 </div>
                 <Link href={`/admin/leave-types/${t.id}`} className="text-sm text-accent hover:underline">

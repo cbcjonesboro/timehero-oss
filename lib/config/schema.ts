@@ -194,6 +194,8 @@ export const leaveTypeInput = z.object({
   requiresApproval: checkbox,
   allowsNegativeBalance: checkbox,
   countsTowardRollover: checkbox,
+  trackedOnly: checkbox,
+  requiresDescription: checkbox,
   accruableBy: z.enum(ACCRUABLE_BY),
   colorHex: z
     .string()
