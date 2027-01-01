@@ -110,6 +110,31 @@ describe('start-of-year summary', () => {
     expect(draft.body).not.toContain('adjusted')
   })
 
+  it('names a carryover window on a type the ordinary rule keeps nothing of', async () => {
+    await db.leaveType.update({ where: { id: typeId }, data: { countsTowardRollover: false } })
+    const window = await db.carryoverWindow.create({
+      data: {
+        leaveTypeId: typeId,
+        name: RUN,
+        earnedFromMonth: 11,
+        earnedFromDay: 15,
+        earnedToMonth: 12,
+        earnedToDay: 31,
+        usableUntilMonth: 12,
+        usableUntilDay: 31,
+        usableUntilYearOffset: 1,
+        capBasis: 'UNLIMITED',
+        capValue: 0,
+      },
+    })
+    try {
+      const [draft] = (await buildSummaries([employeeId])).drafts
+      expect(draft.body).toContain('Unused time earned November 15 through December 31 carries over.')
+    } finally {
+      await db.carryoverWindow.delete({ where: { id: window.id } })
+    }
+  })
+
   it('reaches each person once', async () => {
     const [draft] = (await buildSummaries([employeeId])).drafts
     expect(draft.body).toContain(`${RUN} sick:`)
