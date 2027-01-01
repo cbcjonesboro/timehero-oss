@@ -24,15 +24,19 @@ function formAlert(page: Page) {
 }
 
 /**
- * Recent past days, a different set on each run, so a log left by an earlier
- * run does not trip the one-log-a-day rule. Within the last two months, so
- * they stay in the current benefit year for most of it.
+ * Recent days, starting somewhere different on each run, so a log left by an
+ * earlier run does not trip the one-log-a-day rule. Only days in the current
+ * benefit year: comp from a closed one is banked by the rollover's rules, which
+ * is not what this test is about. "Today" is the example organization's.
  */
 function candidateDays(): string[] {
-  const start = 1 + (Math.floor(Date.now() / 1000) % 50)
-  return Array.from({ length: 10 }, (_, i) =>
-    new Date(Date.now() - (start + i) * 86_400_000).toISOString().slice(0, 10),
-  )
+  const inOrgZone = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' })
+  const today = inOrgZone.format(new Date())
+  const days = Array.from({ length: 60 }, (_, i) =>
+    new Date(Date.parse(`${today}T00:00:00Z`) - i * 86_400_000).toISOString().slice(0, 10),
+  ).filter((day) => day.slice(0, 4) === today.slice(0, 4))
+  const start = Math.floor(Date.now() / 1000) % days.length
+  return [...days.slice(start), ...days.slice(0, start)].slice(0, 10)
 }
 
 async function approveAs(page: Page, email: string, path: string) {

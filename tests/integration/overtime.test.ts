@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import { addDays, benefitYearContaining, todayIn } from '@/lib/accrual/dates'
 import { db } from '@/lib/db'
@@ -264,11 +264,17 @@ describe('banking overtime', () => {
    * pending for the approver to deny.
    */
   it('refuses to bank comp that expired before it was approved', async () => {
+    // Mid-year, so ten days ago is never in a benefit year that has closed —
+    // which is a different rule, tested further down.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(`${iso(today).slice(0, 4)}-06-15T17:00:00Z`))
+    onTestFinished(() => void vi.useRealTimers())
+
     const approver = await person('expired-approver')
     const worker = await person('expired')
     await chain(worker.id, [approver])
 
-    const worked = addDays(today, -10)
+    const worked = addDays(dayAt(`${iso(today).slice(0, 4)}-06-15`), -10)
     const { id } = await submitOvertimeLog(worker, form('1h', iso(worked)))
 
     await db.orgSettings.update({ where: { id: 1 }, data: { compExpiresAfterDays: 5 } })

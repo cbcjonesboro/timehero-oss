@@ -201,8 +201,8 @@ export async function notifyResolved(
 }
 
 /**
- * Time off or comp time was cancelled. Whoever cancelled hears nothing. The
- * person whose time it was is told when someone else did it. The people in its
+ * Time off or comp time was cancelled. The person whose time it was is told
+ * when someone else did it. The people in its
  * approval chain are told when it had been approved; when it was still pending,
  * only those who had already decided a step, and only if someone other than the
  * requester cancelled. It goes out as a decision notice: a new type would be a
@@ -228,8 +228,10 @@ export async function notifyCancelled(
       .flatMap((s) => (options.wasApproved ? [s.approverId, s.decidedById] : [s.decidedById]))
       .filter((id): id is string => id !== null),
   )
+  // An approver who did the cancelling still gets the notice, as a record.
+  // Someone cancelling their own time does not.
   if (byOther) recipients.add(d.requesterId)
-  recipients.delete(actorId)
+  else recipients.delete(d.requesterId)
 
   const actor = await client.employee.findUniqueOrThrow({
     where: { id: actorId },
