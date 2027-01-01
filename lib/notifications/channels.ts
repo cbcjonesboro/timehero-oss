@@ -58,8 +58,8 @@ export const NOTIFICATION_LABELS: Record<
     description: 'Your timesheet is past its due date and not yet submitted.',
   },
   HOLIDAY_COMP: {
-    label: 'Holiday comp time',
-    description: 'Comp time was added for a holiday outside your work week.',
+    label: 'Holiday and event comp time',
+    description: 'Comp time was added for a holiday outside your work week, or for an event.',
   },
   ACCRUAL_ADDED: {
     label: 'Monthly time added',

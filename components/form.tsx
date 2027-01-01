@@ -91,8 +91,11 @@ export function Checkbox({
   label,
   defaultChecked,
   hint,
+  value = 'true',
 }: {
   name: string
+  /** What is submitted when ticked — set it when several boxes share a name. */
+  value?: string
   label: string
   defaultChecked?: boolean
   hint?: string
@@ -103,7 +106,7 @@ export function Checkbox({
         <input
           type="checkbox"
           name={name}
-          value="true"
+          value={value}
           defaultChecked={defaultChecked}
           className="mt-0.5 h-4 w-4 rounded border-border"
         />

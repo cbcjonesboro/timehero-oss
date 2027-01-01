@@ -210,6 +210,17 @@ export async function submitOvertimeLog(
       })
     }
 
+    const granted = await tx.compGrantRecipient.findFirst({
+      where: { employeeId, grant: { date, cancelledAt: null } },
+      select: { grant: { select: { name: true } } },
+    })
+    if (granted) {
+      throw new RequestError(
+        `Comp time for ${granted.grant.name} on that day is already being given by an administrator.`,
+        { date: ['There is a comp grant for this day.'] },
+      )
+    }
+
     const chain = await tx.approvalChainStep.findMany({
       where: { employeeId },
       select: { step: true, approverId: true },

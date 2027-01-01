@@ -41,6 +41,8 @@ import { createNotifications, type NotificationDraft } from '@/lib/notifications
 import type { PayScheduleInput } from '@/lib/payperiods/generate'
 import { sendDueSummaries } from '@/lib/year-summary/service'
 
+import { postDueCompGrants } from '@/lib/comp-grants/service'
+
 import { awardHolidayComp } from './holiday-comp'
 import { describeFailure, throwIfFailures, type JobOutcome, type JobRunContext } from './runner'
 
@@ -198,6 +200,10 @@ export async function runAccrual(asOf: Date, run: JobRunContext): Promise<JobOut
   entriesCreated += holidayComp.created
   failures.push(...holidayComp.failures)
 
+  const compGrants = await postDueCompGrants(asOf, { jobRunId: run.jobRunId })
+  entriesCreated += compGrants.created
+  failures.push(...compGrants.failures)
+
   // Before failing the run: one person's bad setup must not hold back the rest.
   const yearSummaries = await sendDueSummaries()
 
@@ -214,8 +220,9 @@ export async function runAccrual(asOf: Date, run: JobRunContext): Promise<JobOut
       // A gap between proposed and created is the idempotency key doing its
       // job, not a failure — it is what a second run looks like.
       holidayCompGranted: holidayComp.created,
+      compGrantsPosted: compGrants.created,
       yearSummariesQueued: yearSummaries,
-      skippedAsAlreadyWritten: lumpGrants + periodAccruals + holidayComp.created - entriesCreated,
+      skippedAsAlreadyWritten: lumpGrants + periodAccruals + holidayComp.created + compGrants.created - entriesCreated,
     },
   }
 }

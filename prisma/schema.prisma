@@ -33,6 +33,7 @@ enum Permission {
   MANAGE_TIME_RECORDS
   MANAGE_TIMESHEETS
   MANAGE_LEDGER
+  MANAGE_COMP_GRANTS
   MANAGE_POLICIES
   MANAGE_DIRECTORY
   MANAGE_JOBS
@@ -333,6 +334,7 @@ model Employee {
   ledgerEntriesAdded LedgerEntry[]            @relation("LedgerCreatedBy")
   leaveRequests      LeaveRequest[]
   overtimeLogs       OvertimeLog[]
+  compGrants         CompGrantRecipient[]
   timesheets         Timesheet[]
   identities         Identity[]
   signInLinks        SignInLinkRequest[]
@@ -1350,4 +1352,39 @@ model Problem {
   alertedAt  DateTime? @db.Timestamptz
 
   @@map("problems")
+}
+
+/// Comp time an administrator gives to chosen people for an event. Nothing
+/// reaches the ledger before `date`; it is posted on that day.
+model CompGrant {
+  id   String   @id @default(cuid())
+  name String
+  date DateTime @db.Date
+
+  /// What each person is given (rule 5).
+  minutes Int
+
+  createdById String?
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  cancelledAt DateTime? @db.Timestamptz(3)
+
+  recipients CompGrantRecipient[]
+
+  @@index([date])
+  @@map("comp_grants")
+}
+
+model CompGrantRecipient {
+  grantId String
+  grant   CompGrant @relation(fields: [grantId], references: [id], onDelete: Cascade)
+
+  employeeId String
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  /// When the ledger entry was written.
+  postedAt DateTime? @db.Timestamptz(3)
+
+  @@id([grantId, employeeId])
+  @@index([employeeId])
+  @@map("comp_grant_recipients")
 }
