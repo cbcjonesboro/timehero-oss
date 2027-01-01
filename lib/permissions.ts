@@ -73,6 +73,10 @@ export const PERMISSION_GROUPS: {
         label: 'Ledger adjustments',
         description: 'Read anyone’s ledger and post adjustments to it. Never one’s own.',
       },
+      MANAGE_COMP_GRANTS: {
+        label: 'Comp grants',
+        description: 'Give comp time to chosen people for an event. Never to oneself.',
+      },
     },
   },
   {
@@ -146,6 +150,7 @@ export const ADMIN_SECTIONS: { href: string; label: string; permission: Permissi
   { href: '/admin/employee-types', label: 'Employee types', permission: 'MANAGE_EMPLOYEES' },
   { href: '/admin/rollover', label: 'Rollover', permission: 'MANAGE_POLICIES' },
   { href: '/admin/ledger', label: 'Ledger', permission: 'MANAGE_LEDGER' },
+  { href: '/admin/comp-grants', label: 'Comp grants', permission: 'MANAGE_COMP_GRANTS' },
   { href: '/admin/directory', label: 'Directory', permission: 'MANAGE_DIRECTORY' },
   { href: '/admin/jobs', label: 'Jobs', permission: 'MANAGE_JOBS' },
   { href: '/admin/notifications', label: 'Notifications', permission: 'MANAGE_SETTINGS' },
