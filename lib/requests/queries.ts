@@ -6,6 +6,7 @@
 
 import type { CurrentUser } from '@/lib/authz'
 import { db } from '@/lib/db'
+import { canAny } from '@/lib/permissions'
 import { overtimeInboxFor } from '@/lib/overtime/queries'
 import { timesheetInboxFor } from '@/lib/timesheets/queries'
 
@@ -151,6 +152,20 @@ export async function inboxCount(viewer: CurrentUser): Promise<number> {
     timesheetInboxFor(viewer),
   ])
   return requests.length + overtime.length + timesheets.length
+}
+
+/**
+ * Whether to offer the Approvals menu item: they are in someone's chain, have a
+ * step of their own still open, may act on others' records (which is where
+ * requests with no chain go), or have something waiting now.
+ */
+export async function isApprover(viewer: CurrentUser, waiting: number): Promise<boolean> {
+  if (waiting > 0 || canAny(viewer, ['MANAGE_TIME_RECORDS', 'MANAGE_TIMESHEETS'])) return true
+  const [chains, open] = await Promise.all([
+    db.approvalChainStep.count({ where: { approverId: viewer.id, employee: { isActive: true } } }),
+    db.approvalStep.count({ where: { approverId: viewer.id, status: 'PENDING' } }),
+  ])
+  return chains + open > 0
 }
 
 /** Every open request, for the administrators' queue. */

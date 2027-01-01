@@ -6,7 +6,7 @@ import { SignOutButton } from "@/components/sign-out-button";
 import { getCurrentUser } from "@/lib/authz";
 import { unreadCount } from "@/lib/notifications/queries";
 import { ADMIN_SECTIONS, REPORT_SECTIONS, sectionsFor } from "@/lib/permissions";
-import { inboxCount } from "@/lib/requests/queries";
+import { inboxCount, isApprover } from "@/lib/requests/queries";
 
 import "./globals.css";
 
@@ -32,6 +32,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const user = await getCurrentUser();
   const logo = await logoInfo();
   const waiting = user ? await inboxCount(user) : 0;
+  const approves = user ? await isApprover(user, waiting) : false;
   const unread = user ? await unreadCount(user.id) : 0;
   // Administration opens on the first section this person may use.
   const adminHome = user ? sectionsFor(user, ADMIN_SECTIONS)[0]?.href : undefined;
@@ -69,14 +70,16 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
                     Bank comp time
                   </Link>
                 )}
-                <Link href="/approvals" className="text-sm text-muted hover:text-foreground">
-                  Approvals
-                  {waiting > 0 && (
-                    <span className="ml-1.5 rounded-full bg-accent px-1.5 py-0.5 text-xs font-medium text-accent-contrast">
-                      {waiting}
-                    </span>
-                  )}
-                </Link>
+                {approves && (
+                  <Link href="/approvals" className="text-sm text-muted hover:text-foreground">
+                    Approvals
+                    {waiting > 0 && (
+                      <span className="ml-1.5 rounded-full bg-accent px-1.5 py-0.5 text-xs font-medium text-accent-contrast">
+                        {waiting}
+                      </span>
+                    )}
+                  </Link>
+                )}
               </>
             )}
 
