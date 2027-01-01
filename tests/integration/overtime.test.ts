@@ -179,6 +179,44 @@ afterAll(async () => {
   await db.leaveType.deleteMany({ where: { id: compTypeId } })
 })
 
+describe('an administrator banking comp time for someone', () => {
+  it('goes through the employee’s own chain and banks to the employee', async () => {
+    const admin = await person('ob-admin', { role: 'ADMIN' })
+    const boss = await person('ob-boss')
+    const worker = await person('ob-worker')
+    await chain(worker.id, [boss])
+
+    const { id } = await submitOvertimeLog(admin, form('1d'), {
+      employeeId: worker.id,
+      reason: 'Was still pending on the old form',
+    })
+    expect((await steps(id)).map((s) => s.approverId)).toEqual([boss.id])
+    expect(await earned(id)).toEqual([])
+    const audit = await db.auditLog.findFirstOrThrow({ where: { entityId: id } })
+    expect(audit).toMatchObject({
+      actorId: admin.id,
+      action: 'overtimeLog.override.submit',
+      reason: 'Was still pending on the old form',
+    })
+
+    expect(await decideOvertimeLog(boss, { logId: id, decision: 'APPROVE' })).toBe('APPROVED')
+    const row = await db.overtimeLog.findUniqueOrThrow({ where: { id } })
+    expect(row.employeeId).toBe(worker.id)
+    expect((await earned(id)).map((e) => e.minutes)).toEqual([DAY])
+  })
+
+  it('is refused without the permission, for yourself, and for hourly staff', async () => {
+    const admin = await person('ob2-admin', { role: 'ADMIN' })
+    const other = await person('ob2-other')
+    const hourly = await person('ob2-hourly', { type: 'HOURLY' })
+    const reason = 'Was still pending'
+
+    await refusal(submitOvertimeLog(other, form('1d'), { employeeId: admin.id, reason }))
+    await refusal(submitOvertimeLog(admin, form('1d'), { employeeId: admin.id, reason }))
+    await refusal(submitOvertimeLog(admin, form('1d'), { employeeId: hourly.id, reason }))
+  })
+})
+
 describe('banking overtime', () => {
   it('moves a log through a two-step chain and banks it as comp', async () => {
     const [a, b] = [await person('a'), await person('b')]

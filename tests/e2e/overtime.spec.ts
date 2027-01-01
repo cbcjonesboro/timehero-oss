@@ -98,6 +98,46 @@ test('an exempt employee banks approved overtime as comp time', async ({ page })
   await expect(page.getByLabel('Leave type').locator('option', { hasText: /^Comp Time/ })).toHaveCount(1)
 })
 
+/**
+ * Days from last year, which an administrator may still enter. They cannot
+ * collide with the test above: early in January the current year has too few.
+ */
+function lastYearDays(): string[] {
+  const year = new Date().getUTCFullYear() - 1
+  const first = Math.floor(Date.now() / 1000) % 300
+  return Array.from({ length: 10 }, (_, i) =>
+    new Date(Date.UTC(year, 0, 1 + first + i)).toISOString().slice(0, 10),
+  )
+}
+
+test('an administrator banks comp time for someone, through their approvers', async ({ page }) => {
+  await signIn(page, ADMIN)
+  await page.goto('/admin/employees')
+  await page.locator('a[href^="/admin/employees/c"]:visible').filter({ hasText: 'Robin' }).first().click()
+  await page.locator('main a[href^="/admin/employees/"][href$="/overtime"]').click()
+  await expect(page.getByRole('heading', { name: /Bank comp time for Robin/ })).toBeVisible()
+
+  let saved = false
+  for (const day of lastYearDays()) {
+    await page.getByLabel('Date worked').fill(day)
+    await page.getByLabel('Time worked beyond their normal hours').fill('1h')
+    await page.getByLabel('What it was for').fill('Christmas services')
+    await page.getByLabel('Why you are entering it for them').fill('Still pending on the old form')
+    await page.getByRole('button', { name: 'Submit for approval' }).click()
+    await Promise.race([
+      page.waitForURL(/\/overtime\/[a-z0-9]+$/),
+      formAlert(page).first().waitFor(),
+    ])
+    if (/\/overtime\/[a-z0-9]+$/.test(new URL(page.url()).pathname)) {
+      saved = true
+      break
+    }
+  }
+  expect(saved).toBe(true)
+  await expect(page.getByRole('heading', { name: /for Robin/ })).toBeVisible()
+  await expect(page.getByText('Pending', { exact: true }).first()).toBeVisible()
+})
+
 test('an hourly employee is not offered overtime and cannot log it', async ({ page }) => {
   await signIn(page, HOURLY)
   await expect(page.getByRole('navigation').getByRole('link', { name: 'Bank comp time' })).toHaveCount(0)
