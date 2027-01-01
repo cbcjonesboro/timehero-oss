@@ -224,6 +224,8 @@ describe('banking overtime', () => {
     await chain(worker.id, [a, b])
 
     const { id } = await submitOvertimeLog(worker, form('2h 15m'))
+    const notice = await db.notification.findFirstOrThrow({ where: { recipientId: a.id } })
+    expect(notice.title).toBe('Comp Time Bank Request waiting on you')
     expect((await steps(id)).map((s) => s.status)).toEqual(['PENDING', 'PENDING'])
 
     // Out of order: the log is waiting on step 1.

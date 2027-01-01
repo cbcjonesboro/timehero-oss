@@ -87,7 +87,7 @@ test('an approver is told a request is waiting — in the app and by email', asy
     .toBe(1)
   const [mail] = await mailTo(APPROVER, since)
   expect(mail.from).toBe(mailFrom)
-  expect(mail.subject).toBe('Leave request waiting on you')
+  expect(mail.subject).toBe('PTO Leave Request waiting on you')
   expect(mail.text).toContain(requestPath)
 
   await signIn(page, APPROVER)
@@ -97,7 +97,7 @@ test('an approver is told a request is waiting — in the app and by email', asy
     .getByRole('list', { name: 'Notifications' })
     .getByRole('listitem')
     .filter({ has: page.locator(`a[href="${requestPath}"]`) })
-  await expect(item).toContainText('Leave request waiting on you')
+  await expect(item).toContainText('PTO Leave Request waiting on you')
   await expect(item).toContainText('Robin')
 
   await page.getByRole('button', { name: 'Mark all read' }).click()

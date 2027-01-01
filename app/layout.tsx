@@ -7,6 +7,7 @@ import { getCurrentUser } from "@/lib/authz";
 import { unreadCount } from "@/lib/notifications/queries";
 import { ADMIN_SECTIONS, REPORT_SECTIONS, sectionsFor } from "@/lib/permissions";
 import { inboxCount, isApprover } from "@/lib/requests/queries";
+import { hasTeam } from "@/lib/team/queries";
 
 import "./globals.css";
 
@@ -34,6 +35,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const waiting = user ? await inboxCount(user) : 0;
   const approves = user ? await isApprover(user, waiting) : false;
   const unread = user ? await unreadCount(user.id) : 0;
+  const leads = user ? await hasTeam(user.id) : false;
   // Administration opens on the first section this person may use.
   const adminHome = user ? sectionsFor(user, ADMIN_SECTIONS)[0]?.href : undefined;
 
@@ -81,6 +83,12 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
                   </Link>
                 )}
               </>
+            )}
+
+            {leads && (
+              <Link href="/team" className="text-sm text-muted hover:text-foreground">
+                My team
+              </Link>
             )}
 
             {user && sectionsFor(user, REPORT_SECTIONS).length > 0 && (

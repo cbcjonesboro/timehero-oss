@@ -210,7 +210,7 @@ describe('what the approval chain announces', () => {
     expect(await inbox(a.id)).toEqual([
       expect.objectContaining({
         type: 'APPROVAL_WAITING',
-        title: 'Leave request waiting on you',
+        title: `${RUN} Leave Request waiting on you`,
         url: `/requests/${id}`,
         // No browser subscribed; the org has an address.
         pushStatus: null,
@@ -234,7 +234,7 @@ describe('what the approval chain announces', () => {
     expect(await inbox(requester.id)).toEqual([
       expect.objectContaining({
         type: 'REQUEST_DECIDED',
-        title: 'Leave request approved',
+        title: `${RUN} Leave Request approved`,
         url: `/requests/${id}`,
       }),
     ])
@@ -249,7 +249,7 @@ describe('what the approval chain announces', () => {
     await decideLeaveRequest(a, { requestId: id, decision: 'DENY', comment: 'Short-staffed' })
 
     const [decided] = await inbox(requester.id)
-    expect(decided.title).toBe('Leave request denied')
+    expect(decided.title).toBe(`${RUN} Leave Request denied`)
     expect(decided.body).toMatch(/was denied\. “Short-staffed”$/)
     expect(await inbox(b.id)).toEqual([])
   })
@@ -346,14 +346,14 @@ describe('delivery', () => {
     ])
     expect(pushed).toHaveBeenCalledWith(
       expect.objectContaining({ endpoint: `https://push.example.test/${RUN}/live` }),
-      expect.objectContaining({ title: 'Leave request waiting on you', url: `/requests/${id}` }),
+      expect.objectContaining({ title: `${RUN} Leave Request waiting on you`, url: `/requests/${id}` }),
     )
     expect(await db.pushSubscription.count({ where: { employeeId: a.id } })).toBe(1)
 
     const mail = await mailTo(await emailOf(a))
     expect(mail).toHaveLength(1)
     expect(mail[0].from).toBe('time@example.test')
-    expect(mail[0].subject).toBe('Leave request waiting on you')
+    expect(mail[0].subject).toBe(`${RUN} Leave Request waiting on you`)
     expect(mail[0].text).toContain(`/requests/${id}`)
 
     // Delivered rows are not delivered again.
@@ -411,7 +411,7 @@ describe('the hourly sweep', () => {
     expect(reminded).toHaveLength(2)
     expect(reminded[1]).toMatchObject({
       key: `reminder:${step.id}:${a.id}:daily-0`,
-      title: 'Reminder: leave request waiting on you',
+      title: `Reminder: ${RUN} Leave Request waiting on you`,
     })
     expect(reminded[1].body).toContain(`waiting ${org.approvalReminderAfterDays} days`)
 
@@ -426,7 +426,7 @@ describe('the hourly sweep', () => {
     expect(escalated).toHaveLength(3)
     expect(escalated[2]).toMatchObject({
       key: `reminder:${step.id}:${a.id}:frequent-0`,
-      title: 'Overdue: leave request still waiting on you',
+      title: `Overdue: ${RUN} Leave Request still waiting on you`,
     })
 
     // Decided: no more reminders, however long ago it arrived.
