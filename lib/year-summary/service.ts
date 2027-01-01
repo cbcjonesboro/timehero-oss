@@ -79,7 +79,13 @@ export async function buildSummaries(
       const sum = (rows: typeof entries) => rows.reduce((total, e) => total + e.minutes, 0)
 
       const carried = rolled.filter((e) => e.kind === 'ROLLOVER_IN')
-      const carriedMinutes = sum(carried)
+      // An adjustment dated the year's first day corrects what came over, so it
+      // is told as part of that. The forfeit was worked out before it, and
+      // would no longer be a true figure.
+      const corrections = thisYear.filter(
+        (e) => e.kind === 'ADJUSTMENT' && toUtcDay(e.effectiveDate) === toUtcDay(year.start),
+      )
+      const carriedMinutes = sum(carried) + sum(corrections)
       const forfeited = -sum(rolled.filter((e) => e.kind === 'FORFEIT'))
       const availableMinutes = balanceOf(entries, today)
 
@@ -96,13 +102,15 @@ export async function buildSummaries(
         name: type.name,
         availableMinutes,
         carriedMinutes,
-        notCarriedMinutes: Math.max(0, forfeited - carriedMinutes),
+        notCarriedMinutes: corrections.length > 0 ? 0 : Math.max(0, forfeited - carriedMinutes),
         newMinutes: sum(
           thisYear.filter((e) =>
             ['LUMP_GRANT', 'PERIOD_ACCRUAL', 'COMP_EARNED'].includes(e.kind),
           ),
         ),
-        adjustedMinutes: sum(thisYear.filter((e) => e.kind === 'ADJUSTMENT')),
+        adjustedMinutes: sum(
+          thisYear.filter((e) => e.kind === 'ADJUSTMENT' && !corrections.includes(e)),
+        ),
         carriedExpiresOn: expiries[0] ?? null,
         allotment: policy
           ? { annualMinutes: policy.annualMinutes, method: policy.method }

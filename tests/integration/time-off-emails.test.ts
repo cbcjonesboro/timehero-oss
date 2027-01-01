@@ -94,6 +94,22 @@ describe('start-of-year summary', () => {
     }
   })
 
+  it('tells a first-day correction as part of what carried over', async () => {
+    await db.ledgerEntry.create({
+      data: {
+        employeeId,
+        leaveTypeId: typeId,
+        effectiveDate: monthStart(0),
+        minutes: 480,
+        kind: 'ADJUSTMENT',
+        note: 'test correction',
+      },
+    })
+    const [draft] = (await buildSummaries([employeeId])).drafts
+    expect(draft.body).toContain('Carried over from last year: 1 day')
+    expect(draft.body).not.toContain('adjusted')
+  })
+
   it('reaches each person once', async () => {
     const [draft] = (await buildSummaries([employeeId])).drafts
     expect(draft.body).toContain(`${RUN} sick:`)
