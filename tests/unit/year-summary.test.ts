@@ -8,6 +8,7 @@ const vacation: SummaryType = {
   carriedMinutes: 5 * 480,
   notCarriedMinutes: 15 * 480,
   newMinutes: 15 * 480,
+  upcoming: null,
   adjustedMinutes: 0,
   carriedExpiresOn: null,
   allotment: { annualMinutes: 15 * 480, method: 'ANNUAL_LUMP' },
@@ -44,6 +45,21 @@ describe('summaryBody', () => {
     ])
     expect(text).toContain('Unused time earned November 15 through December 31 carries over.')
     expect(text).not.toContain('does not carry over')
+  })
+
+  it('says when a new hire’s time arrives', () => {
+    const text = body([
+      {
+        ...vacation,
+        availableMinutes: 0,
+        carriedMinutes: 0,
+        notCarriedMinutes: 0,
+        newMinutes: 0,
+        upcoming: { minutes: 9 * 480, from: new Date('2027-02-06T00:00:00Z') },
+      },
+    ])
+    expect(text).toContain('Vacation: 9 days, available starting February 6, 2027\n')
+    expect(text).not.toContain('a year')
   })
 
   it('shows a correction and when carried time runs out', () => {
