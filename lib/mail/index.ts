@@ -18,7 +18,9 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
 import { EMAIL_PROBLEM, clearProblem, recordProblem } from '@/lib/alerts'
-import { env, entraIssuerTenant } from '@/lib/env'
+import { appUrl, env, entraIssuerTenant } from '@/lib/env'
+
+import { mailHtml } from './html'
 
 export type Mail = { to: string; subject: string; text: string }
 
@@ -88,13 +90,14 @@ async function deliver(from: string, mail: Mail): Promise<void> {
         to: mail.to,
         subject: mail.subject,
         text: mail.text,
+        html: mailHtml(mail.text, appUrl()),
       })
       return
     }
     case 'graph': {
       const { sendMailAs } = await import('@/lib/microsoft/graph')
       const tenant = await graphTenant()
-      await sendMailAs(tenant, from, mail)
+      await sendMailAs(tenant, from, { ...mail, html: mailHtml(mail.text, appUrl()) })
       return
     }
     case 'file': {

@@ -148,14 +148,14 @@ export async function verifiedDomains(tenantId: string): Promise<string[]> {
 export async function sendMailAs(
   tenantId: string,
   from: string,
-  message: { to: string; subject: string; text: string },
+  message: { to: string; subject: string; text: string; html: string },
 ): Promise<void> {
   await graph(tenantId, `/users/${encodeURIComponent(from)}/sendMail`, {
     method: 'POST',
     body: JSON.stringify({
       message: {
         subject: message.subject,
-        body: { contentType: 'Text', content: message.text },
+        body: { contentType: 'HTML', content: message.html },
         toRecipients: [{ emailAddress: { address: message.to } }],
       },
       saveToSentItems: false,
