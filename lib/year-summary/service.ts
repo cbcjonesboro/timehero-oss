@@ -146,13 +146,19 @@ export async function sendSummaries(): Promise<number> {
 
 /**
  * The automatic send, called once the day's accruals are written so the first
- * month's share is in the figures. Only for a year whose rollover asked for it:
- * a year rolled over before this existed is left to the button.
+ * month's share is in the figures. Nothing goes by itself until an
+ * administrator has sent an earlier year's by hand: the first time, balances
+ * want checking before anyone is told what they are.
  */
 export async function sendDueSummaries(): Promise<number> {
   const org = await orgSettingsOrThrow()
   if (!org.yearSummaryEnabled) return 0
   const year = currentBenefitYear(org)
+  const sentBefore = await db.notification.findFirst({
+    where: { type: 'YEAR_SUMMARY', key: { not: summaryKey(year.label) } },
+    select: { id: true },
+  })
+  if (!sentBefore) return 0
   const asked = await db.jobRun.findFirst({
     where: {
       jobName: 'benefit-year-rollover',

@@ -79,8 +79,19 @@ describe('monthly accrual notices', () => {
 })
 
 describe('start-of-year summary', () => {
-  it('is not sent by itself for a year whose rollover did not ask', async () => {
-    expect(await sendDueSummaries()).toBe(0)
+  it('is not sent by itself before an earlier year’s was sent by hand', async () => {
+    const job = await db.jobRun.create({
+      data: {
+        jobName: 'benefit-year-rollover',
+        status: 'SUCCEEDED',
+        detail: { newYear: year, announceYearSummary: true },
+      },
+    })
+    try {
+      expect(await sendDueSummaries()).toBe(0)
+    } finally {
+      await db.jobRun.delete({ where: { id: job.id } })
+    }
   })
 
   it('reaches each person once', async () => {
