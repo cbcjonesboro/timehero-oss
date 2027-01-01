@@ -26,6 +26,8 @@ export type Subject = { kind: SubjectKind; id: string }
 type Described = {
   requesterId: string
   requesterName: string
+  /** What kind of thing it is, as titles and email subjects name it. */
+  noun: string
   /** For the approver: "2 days of PTO, Mon, Oct 12, 2026 – …". */
   what: string
   /** For the requester: "Your PTO request for …". */
@@ -64,6 +66,7 @@ export async function describeSubject(subject: Subject, client: Client = db): Pr
       return {
         requesterId: r.employeeId,
         requesterName: `${r.employee.firstName} ${r.employee.lastName}`,
+        noun: leaveNoun(r.leaveType.name),
         what: `${amount} of ${r.leaveType.name}, ${span}`,
         yours: `Your ${r.leaveType.name} request for ${span}`,
         url: `/requests/${subject.id}`,
@@ -81,6 +84,7 @@ export async function describeSubject(subject: Subject, client: Client = db): Pr
       return {
         requesterId: l.employeeId,
         requesterName: `${l.employee.firstName} ${l.employee.lastName}`,
+        noun: 'Comp Time Bank Request',
         what: `comp time for ${amount} worked on ${day}`,
         yours: `Your comp time for ${day}`,
         url: `/overtime/${subject.id}`,
@@ -99,6 +103,7 @@ export async function describeSubject(subject: Subject, client: Client = db): Pr
       return {
         requesterId: t.employeeId,
         requesterName: `${t.employee.firstName} ${t.employee.lastName}`,
+        noun: 'Timesheet',
         what: `timesheet for ${period}`,
         yours: `Your timesheet for ${period}`,
         url: `/timesheets/${subject.id}`,
@@ -130,10 +135,9 @@ export async function stepRecipients(
   return admins.map((a) => a.id)
 }
 
-const KIND_NOUN: Record<SubjectKind, string> = {
-  LEAVE: 'Leave request',
-  OVERTIME: 'Comp time',
-  TIMESHEET: 'Timesheet',
+/** "Sick Leave Request", and no "Leave Leave" for a type already named so. */
+function leaveNoun(typeName: string): string {
+  return /\bleave$/i.test(typeName) ? `${typeName} Request` : `${typeName} Leave Request`
 }
 
 /**
@@ -153,7 +157,7 @@ export async function notifyStepWaiting(
     recipientId,
     type: 'APPROVAL_WAITING',
     key: `waiting:${step.id}:${recipientId}`,
-    title: `${KIND_NOUN[subject.kind]} waiting on you`,
+    title: `${d.noun} waiting on you`,
     body:
       how === 'rerouted'
         ? `${d.requesterName}’s ${d.what} has been passed to you to decide.`
@@ -184,14 +188,14 @@ export async function notifyResolved(
   comment?: string | null,
 ): Promise<number> {
   const d = await describeSubject(subject, client)
-  const title = `${KIND_NOUN[subject.kind]} ${RESOLUTION_WORD[resolution].replace('was ', '')}`
+  const title = `${d.noun} ${RESOLUTION_WORD[resolution].replace('was ', '')}`
   return createNotifications(
     [
       {
         recipientId: d.requesterId,
         type: 'REQUEST_DECIDED',
         key: `resolved:${decidedStepId}`,
-        title: title.charAt(0).toUpperCase() + title.slice(1),
+        title,
         body: `${d.yours} ${RESOLUTION_WORD[resolution]}.${comment ? ` “${comment}”` : ''}`,
         url: d.url,
       },
@@ -251,10 +255,10 @@ export async function notifyCancelled(
         type: 'REQUEST_DECIDED' as const,
         key: `cancelled:${subject.id}:${recipientId}`,
         title: own
-          ? `Your ${noun} was cancelled`
+          ? `Your ${d.noun} was cancelled`
           : options.wasApproved
-            ? `Approved ${noun} cancelled`
-            : `${noun.charAt(0).toUpperCase()}${noun.slice(1)} request cancelled`,
+            ? `Approved ${d.noun} cancelled`
+            : `${d.noun} cancelled`,
         body: `${actorName} cancelled ${whose} ${approved}${d.what}.${reason}`,
         url: d.url,
       }
@@ -279,8 +283,8 @@ export async function approvalReminderDrafts(
     type: 'APPROVAL_WAITING',
     key: `reminder:${step.id}:${recipientId}:${slot.key}`,
     title: slot.escalated
-      ? `Overdue: ${KIND_NOUN[subject.kind].toLowerCase()} still waiting on you`
-      : `Reminder: ${KIND_NOUN[subject.kind].toLowerCase()} waiting on you`,
+      ? `Overdue: ${d.noun} still waiting on you`
+      : `Reminder: ${d.noun} waiting on you`,
     body: `${d.requesterName}’s ${d.what} has been waiting ${waited} for your decision.`,
     url: d.url,
   }))
