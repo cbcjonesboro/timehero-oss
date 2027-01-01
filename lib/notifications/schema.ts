@@ -21,6 +21,8 @@ function collectTypes(raw: unknown): unknown {
   }
 }
 
+const checkbox = z.preprocess((v) => v === true || v === 'true' || v === 'on', z.boolean())
+
 const wholeNumber = (label: string, min: number, max: number) =>
   z.coerce
     .number()
@@ -48,6 +50,8 @@ export const notificationSettingsInput = z.preprocess(
       .transform((v) => (v ? v : null))
       .pipe(z.union([z.null(), z.email('Enter an email address, or leave it blank.')])),
     notificationTypesEnabled: z.array(z.enum(NOTIFICATION_TYPES)),
+    accrualNoticesEnabled: checkbox,
+    yearSummaryEnabled: checkbox,
     approvalReminderAfterDays: wholeNumber('Days before reminders', 0, 365),
     approvalReminderIntervalHours: wholeNumber('Hours between reminders', 1, 24 * 30),
     approvalEscalateAfterDays: wholeNumber('Further days before escalating', 0, 365),

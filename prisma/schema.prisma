@@ -200,6 +200,12 @@ model OrgSettings {
   /// Who is emailed when something fails, and shown a banner when email does.
   alertEmail String?
 
+  /// Tell people when a monthly accrual is added, and send each their balances
+  /// as a benefit year opens. Switches of their own rather than entries in the
+  /// list below, so the previous release can still read this row.
+  accrualNoticesEnabled Boolean @default(true)
+  yearSummaryEnabled    Boolean @default(true)
+
   /// The notification types switched on for everyone. One that is off is
   /// not created at all — no push, no email, nothing in the list.
   notificationTypesEnabled NotificationType[] @default([APPROVAL_WAITING, REQUEST_DECIDED, TIMESHEET_DUE, TIMESHEET_OVERDUE, ROLLOVER_SUMMARY])
@@ -1206,6 +1212,10 @@ enum NotificationType {
   TIMESHEET_OVERDUE
   /// Administrators: what the year-end rollover did.
   ROLLOVER_SUMMARY
+  /// A month's accrual was added to your balance.
+  ACCRUAL_ADDED
+  /// Where your time off stands as a benefit year opens.
+  YEAR_SUMMARY
 }
 
 enum DeliveryStatus {

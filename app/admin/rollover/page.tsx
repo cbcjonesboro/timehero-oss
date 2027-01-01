@@ -8,6 +8,8 @@ import {
   saveRolloverRule,
 } from '@/lib/config/actions'
 import { requirePermission } from '@/lib/authz'
+import { buildSummaries, summaryKey } from '@/lib/year-summary/service'
+import { emailEveryoneSummaries, emailMySummary } from '@/lib/year-summary/actions'
 import { db } from '@/lib/db'
 
 export const metadata = { title: 'Rollover · TimeHero' }
@@ -38,7 +40,9 @@ function monthDay(month: number, day: number): string {
 }
 
 export default async function RolloverPage() {
-  await requirePermission('MANAGE_POLICIES')
+  const user = await requirePermission('MANAGE_POLICIES')
+  const { year, drafts } = await buildSummaries([user.id])
+  const queued = await db.notification.count({ where: { key: summaryKey(year) } })
   const types = await db.leaveType.findMany({
     where: { isActive: true },
     orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
@@ -58,6 +62,35 @@ export default async function RolloverPage() {
           across schedules — five days means five of that person&rsquo;s own days.
         </p>
       </div>
+
+      <section className="th-card space-y-3 p-4">
+        <h2 className="text-lg font-semibold">Start-of-year emails</h2>
+        <p className="text-sm text-muted">
+          Each person’s {year} balances: what they have, what carried over and what did not. Check
+          balances before sending — each person is sent it once.
+        </p>
+        {drafts[0] && (
+          <details>
+            <summary className="cursor-pointer text-sm font-medium">Preview yours</summary>
+            <p className="mt-2 text-sm whitespace-pre-line">{drafts[0].body}</p>
+          </details>
+        )}
+        <p className="text-sm">
+          {queued === 0
+            ? `Nobody has been sent the ${year} summary.`
+            : `${queued} ${queued === 1 ? 'person has' : 'people have'} been sent the ${year} summary.`}
+        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <ActionButton action={emailMySummary} label="Email me a test" pendingLabel="Sending…" />
+          <ActionButton
+            action={emailEveryoneSummaries}
+            label="Email everyone"
+            confirmLabel="Confirm: email everyone"
+            pendingLabel="Sending…"
+            variant="primary"
+          />
+        </div>
+      </section>
 
       {types.length === 0 && <p className="text-sm text-muted">Add a leave type first.</p>}
 

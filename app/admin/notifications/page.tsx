@@ -124,6 +124,18 @@ export default async function NotificationSettingsPage() {
               defaultChecked={org.notificationTypesEnabled.includes(type)}
             />
           ))}
+          <Checkbox
+            name="accrualNoticesEnabled"
+            label={NOTIFICATION_LABELS.ACCRUAL_ADDED.label}
+            hint={NOTIFICATION_LABELS.ACCRUAL_ADDED.description}
+            defaultChecked={org.accrualNoticesEnabled}
+          />
+          <Checkbox
+            name="yearSummaryEnabled"
+            label={NOTIFICATION_LABELS.YEAR_SUMMARY.label}
+            hint="Send it from Rollover. After the first year you do, it goes by itself after each rollover."
+            defaultChecked={org.yearSummaryEnabled}
+          />
         </fieldset>
 
         <fieldset className="space-y-4 rounded-lg border border-border p-4">

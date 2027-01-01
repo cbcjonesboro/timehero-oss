@@ -16,13 +16,21 @@ export const NOTIFICATION_TYPES = [
   'TIMESHEET_OVERDUE',
   'ROLLOVER_SUMMARY',
   'HOLIDAY_COMP',
+  'ACCRUAL_ADDED',
+  'YEAR_SUMMARY',
 ] as const satisfies readonly NotificationType[]
 
 /**
- * Types with no organization-wide switch of their own: holiday comp is already
- * switched by `OrgSettings.holidayCompFrom`. Each person's choice still applies.
+ * Types that are not in the organization's list of enabled ones, because each
+ * is switched elsewhere: holiday comp by `OrgSettings.holidayCompFrom`, the
+ * other two by a column of their own, checked where they are created. Each
+ * person's choice still applies.
  */
-export const ALWAYS_ENABLED_TYPES: readonly NotificationType[] = ['HOLIDAY_COMP']
+export const ALWAYS_ENABLED_TYPES: readonly NotificationType[] = [
+  'HOLIDAY_COMP',
+  'ACCRUAL_ADDED',
+  'YEAR_SUMMARY',
+]
 
 /** Who is sent the year-end rollover summary: whoever runs the jobs or corrects the ledger. */
 export const ROLLOVER_SUMMARY_PERMISSIONS: readonly Permission[] = ['MANAGE_JOBS', 'MANAGE_LEDGER']
@@ -52,6 +60,14 @@ export const NOTIFICATION_LABELS: Record<
   HOLIDAY_COMP: {
     label: 'Holiday comp time',
     description: 'Comp time was added for a holiday outside your work week.',
+  },
+  ACCRUAL_ADDED: {
+    label: 'Monthly time added',
+    description: 'A month’s share, such as a sick day, was added to your balance.',
+  },
+  YEAR_SUMMARY: {
+    label: 'Start-of-year balances',
+    description: 'What you start the new year with, and what carried over.',
   },
   ROLLOVER_SUMMARY: {
     label: 'Year-end rollover',

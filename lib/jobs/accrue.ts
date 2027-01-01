@@ -31,11 +31,15 @@ import { benefitYearContaining } from '@/lib/accrual/dates'
 import { grantLump } from '@/lib/accrual/grant'
 import { accrueMonth } from '@/lib/accrual/monthly'
 import { accruePayPeriod } from '@/lib/accrual/period'
+import { balanceOf } from '@/lib/accrual/balance'
 import type { ProposedEntry } from '@/lib/accrual/types'
 import { db } from '@/lib/db'
+import { formatDuration } from '@/lib/duration'
 import { entriesByLeaveType, writeEntries } from '@/lib/ledger/entries'
 import { orgSettingsOrThrow, subjectsForAccrual } from '@/lib/ledger/policies'
+import { createNotifications, type NotificationDraft } from '@/lib/notifications/notify'
 import type { PayScheduleInput } from '@/lib/payperiods/generate'
+import { sendDueSummaries } from '@/lib/year-summary/service'
 
 import { awardHolidayComp } from './holiday-comp'
 import { describeFailure, throwIfFailures, type JobOutcome, type JobRunContext } from './runner'
@@ -61,6 +65,9 @@ export async function runAccrual(asOf: Date, run: JobRunContext): Promise<JobOut
   let lumpGrants = 0
   let periodAccruals = 0
   const unscheduled = new Set<string>()
+  const leaveTypeNames = new Map(
+    (await db.leaveType.findMany({ select: { id: true, name: true } })).map((t) => [t.id, t.name]),
+  )
   const failures: string[] = []
 
   for (const subject of subjects) {
@@ -69,6 +76,7 @@ export async function runAccrual(asOf: Date, run: JobRunContext): Promise<JobOut
 
     try {
       const proposed: ProposedEntry[] = []
+      const notices: NotificationDraft[] = []
       let lumps = 0
       let accruals = 0
 
@@ -111,6 +119,30 @@ export async function runAccrual(asOf: Date, run: JobRunContext): Promise<JobOut
           if (accrual) {
             proposed.push(accrual)
             accruals += 1
+            const year = benefitYearContaining(
+              asOf,
+              org.benefitYearStartMonth,
+              org.benefitYearStartDay,
+            )
+            // The year's first share is in the start-of-year summary instead.
+            const isFirst = accrual.effectiveDate.getTime() === year.start.getTime()
+            if (org.accrualNoticesEnabled && !isFirst) {
+              const show = (minutes: number) =>
+                formatDuration(minutes, {
+                  unit: org.displayUnit,
+                  minutesPerDay: employee.standardMinutesPerDay,
+                })
+              const name = leaveTypeNames.get(accrual.leaveTypeId) ?? 'leave'
+              const balance = balanceOf(entries, asOf) + accrual.minutes
+              notices.push({
+                recipientId: employee.id,
+                type: 'ACCRUAL_ADDED',
+                key: `accrual:${accrual.leaveTypeId}:${accrual.periodKey}`,
+                title: `${name} time added`,
+                body: `${show(accrual.minutes)} of ${name} was added. You now have ${show(balance)}.`,
+                url: '/',
+              })
+            }
           }
           continue
         }
@@ -154,6 +186,7 @@ export async function runAccrual(asOf: Date, run: JobRunContext): Promise<JobOut
       }
 
       entriesCreated += await writeEntries(proposed, { jobRunId: run.jobRunId })
+      await createNotifications(notices)
       lumpGrants += lumps
       periodAccruals += accruals
     } catch (error) {
@@ -164,6 +197,9 @@ export async function runAccrual(asOf: Date, run: JobRunContext): Promise<JobOut
   const holidayComp = await awardHolidayComp(asOf, run)
   entriesCreated += holidayComp.created
   failures.push(...holidayComp.failures)
+
+  // Before failing the run: one person's bad setup must not hold back the rest.
+  const yearSummaries = await sendDueSummaries()
 
   throwIfFailures('employee accrual(s)', failures)
 
@@ -178,6 +214,7 @@ export async function runAccrual(asOf: Date, run: JobRunContext): Promise<JobOut
       // A gap between proposed and created is the idempotency key doing its
       // job, not a failure — it is what a second run looks like.
       holidayCompGranted: holidayComp.created,
+      yearSummariesQueued: yearSummaries,
       skippedAsAlreadyWritten: lumpGrants + periodAccruals + holidayComp.created - entriesCreated,
     },
   }

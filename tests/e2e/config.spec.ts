@@ -72,7 +72,7 @@ test.describe('seeded configuration', () => {
   test('PTO rolls over five of the employee own days', async ({ page }) => {
     await page.goto('/admin/rollover')
 
-    const pto = page.locator('section', { hasText: 'PTO' }).first()
+    const pto = page.locator('section', { has: page.getByRole('heading', { name: 'PTO' }) })
     await expect(pto).toContainText("5 days of the employee's own schedule")
   })
 

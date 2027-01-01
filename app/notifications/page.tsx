@@ -80,7 +80,7 @@ export default async function NotificationsPage() {
                   <Link href={n.url} className="font-medium underline-offset-2 hover:underline">
                     {n.title}
                   </Link>
-                  <p className="text-sm">{n.body}</p>
+                  <p className="text-sm whitespace-pre-line">{n.body}</p>
                   <p className="mt-1 text-xs text-muted">
                     {formatTimestamp(n.createdAt, org.timezone)}
                     {!n.readAt && <span className="sr-only"> · unread</span>}
