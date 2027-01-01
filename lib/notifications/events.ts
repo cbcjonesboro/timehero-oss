@@ -243,7 +243,6 @@ export async function notifyCancelled(
   })
   const actorName = `${actor.firstName} ${actor.lastName}`
   const approved = options.wasApproved ? 'approved ' : ''
-  const noun = subject.kind === 'LEAVE' ? 'time off' : 'comp time'
   const reason = options.reason ? ` Reason: “${options.reason}”` : ''
 
   return createNotifications(
