@@ -127,7 +127,8 @@ export async function buildSummaries(
         carryLimit: rule
           ? limit(rule.capBasis, rule.capValue, employee.standardMinutesPerDay)
           : { kind: 'NONE' },
-        windows: (type.countsTowardRollover ? type.carryoverWindows : []).map((w) => ({
+        // A window rescues time even from a type the ordinary rule keeps nothing of.
+        windows: type.carryoverWindows.map((w) => ({
           from: { month: w.earnedFromMonth, day: w.earnedFromDay },
           to: { month: w.earnedToMonth, day: w.earnedToDay },
           limit: limit(w.capBasis, w.capValue, employee.standardMinutesPerDay),
