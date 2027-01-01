@@ -126,9 +126,16 @@ export default async function EditEmployeePage({
             {employee.firstName} {employee.lastName}
           </h1>
           {employee.isActive && employee.id !== admin.id && can(admin, 'MANAGE_TIME_RECORDS') && (
-            <Link href={`/admin/employees/${employee.id}/leave`} className="th-btn-secondary">
-              Record leave
-            </Link>
+            <div className="flex flex-wrap gap-2">
+              <Link href={`/admin/employees/${employee.id}/leave`} className="th-btn-secondary">
+                Record leave
+              </Link>
+              {employee.employmentType === 'SALARIED_EXEMPT' && (
+                <Link href={`/admin/employees/${employee.id}/overtime`} className="th-btn-secondary">
+                  Bank comp time
+                </Link>
+              )}
+            </div>
           )}
         </div>
         {created && (

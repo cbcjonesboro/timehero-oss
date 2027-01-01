@@ -27,6 +27,11 @@ const EXCEPTIONS: Record<string, { guard: string; permission?: string }> = {
     guard: 'requirePermission',
     permission: 'MANAGE_TIME_RECORDS',
   },
+  // Banking comp time for someone is too.
+  'app/admin/employees/[id]/overtime/page.tsx': {
+    guard: 'requirePermission',
+    permission: 'MANAGE_TIME_RECORDS',
+  },
   // Reads nothing: it sends each person to the first report they may read.
   'app/reports/page.tsx': { guard: 'requireUser' },
 }

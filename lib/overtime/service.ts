@@ -127,20 +127,41 @@ export async function overtimeAvailability(
 // Submission
 // ---------------------------------------------------------------------------
 
+/** An administrator entering overtime for someone else, and why. */
+export type OvertimeOnBehalf = { employeeId: string; reason: string }
+
 /**
- * Records overtime `actor` worked. The employee is always the actor — there
- * is no way to log time for someone else (rule 8).
+ * Records overtime `actor` worked or, for an administrator passing `onBehalf`,
+ * overtime someone else worked. Without `onBehalf` the employee is always the
+ * actor, so no form can name someone else (rule 8). Either way it goes through
+ * the employee's own approval chain: nothing is banked until they approve.
  */
-export async function submitOvertimeLog(actor: Actor, values: unknown): Promise<{ id: string }> {
+export async function submitOvertimeLog(
+  actor: Actor,
+  values: unknown,
+  onBehalf?: OvertimeOnBehalf,
+): Promise<{ id: string }> {
+  if (onBehalf) {
+    if (!can(actor, 'MANAGE_TIME_RECORDS')) {
+      throw new RequestError('Only an administrator can bank comp time for someone else.')
+    }
+    if (onBehalf.employeeId === actor.id) {
+      throw new RequestError('Bank your own comp time from its own page, like anyone else.')
+    }
+  }
+  const employeeId = onBehalf?.employeeId ?? actor.id
   const org = await orgSettingsOrThrow()
 
   return db.$transaction(async (tx) => {
-    await lockEmployee(tx, actor.id)
+    await lockEmployee(tx, employeeId)
 
-    const employee = await tx.employee.findUniqueOrThrow({
-      where: { id: actor.id },
-      select: { employmentType: true, standardMinutesPerDay: true },
+    const employee = await tx.employee.findUnique({
+      where: { id: employeeId },
+      select: { employmentType: true, standardMinutesPerDay: true, isActive: true },
     })
+    if (!employee || (onBehalf && !employee.isActive)) {
+      throw new RequestError('That employee is not active.')
+    }
 
     // Rule 4, at the API boundary. The database refuses the row as well.
     if (employee.employmentType !== 'SALARIED_EXEMPT') {
@@ -180,25 +201,25 @@ export async function submitOvertimeLog(actor: Actor, values: unknown): Promise<
     }
 
     const clash = await tx.overtimeLog.findFirst({
-      where: { employeeId: actor.id, date, status: { in: ['PENDING', 'APPROVED'] } },
+      where: { employeeId, date, status: { in: ['PENDING', 'APPROVED'] } },
       select: { id: true },
     })
     if (clash) {
-      throw new RequestError('You have already logged overtime for that day.', {
+      throw new RequestError(`${onBehalf ? 'This employee has' : 'You have'} already logged overtime for that day.`, {
         date: ['Cancel the earlier log first, or add the time to it in a new log for one day.'],
       })
     }
 
     const chain = await tx.approvalChainStep.findMany({
-      where: { employeeId: actor.id },
+      where: { employeeId },
       select: { step: true, approverId: true },
     })
-    const steps = snapshotChain(chain, actor.id)
+    const steps = snapshotChain(chain, employeeId)
     const now = new Date()
 
     const log = await tx.overtimeLog.create({
       data: {
-        employeeId: actor.id,
+        employeeId,
         date,
         minutes,
         note,
@@ -218,10 +239,11 @@ export async function submitOvertimeLog(actor: Actor, values: unknown): Promise<
     await writeAudit(
       {
         actorId: actor.id,
-        action: 'overtimeLog.submit',
+        action: onBehalf ? 'overtimeLog.override.submit' : 'overtimeLog.submit',
         entityType: 'OvertimeLog',
         entityId: log.id,
-        after: { date: iso(date), minutes, status: 'PENDING', steps },
+        after: { employeeId, date: iso(date), minutes, status: 'PENDING', steps },
+        reason: onBehalf?.reason,
       },
       tx,
     )

@@ -13,6 +13,7 @@ import type { Actor } from '@/lib/requests/chain'
 import {
   overtimeCancelInput,
   overtimeDecisionInput,
+  overtimeOnBehalfInput,
   overtimeOverrideInput,
   overtimeRerouteInput,
 } from './schema'
@@ -70,6 +71,26 @@ export async function submitOvertime(
   try {
     const actor = await currentActor()
     ;({ id } = await submitOvertimeLog(actor, Object.fromEntries(formData)))
+    revalidateOvertime()
+  } catch (error) {
+    return handle(error)
+  }
+  redirect(`/overtime/${id}`)
+}
+
+/**
+ * An administrator banking comp time for someone else. The employee comes from
+ * the form, which is why the service insists the actor is an administrator.
+ */
+export async function recordOvertime(
+  _previousState: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  let id: string
+  try {
+    const actor = await currentActor()
+    const onBehalf = parse(overtimeOnBehalfInput, formData)
+    ;({ id } = await submitOvertimeLog(actor, Object.fromEntries(formData), onBehalf))
     revalidateOvertime()
   } catch (error) {
     return handle(error)

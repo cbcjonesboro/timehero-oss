@@ -78,6 +78,9 @@ const reason = z
 
 const logId = z.string().min(1)
 
+/** The administrator's half of banking comp time for someone. */
+export const overtimeOnBehalfInput = z.object({ employeeId: z.string().min(1), reason })
+
 export const overtimeDecisionInput = z.object({ logId, comment })
 
 export const overtimeCancelInput = z.object({

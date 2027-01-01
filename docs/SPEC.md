@@ -164,7 +164,7 @@ Policies may also set `maxBalanceMinutes` — an any-time ceiling that halts fur
 
 For **exempt (salaried) employees only** — see rule 4 in CLAUDE.md. Hourly staff are not offered overtime logging, and the server and database refuse it.
 
-1. Employee logs overtime worked: date + time worked + note, in timesheet increments (15 min), not leave increments.
+1. Employee logs overtime worked: date + time worked + note, in timesheet increments (15 min), not leave increments. Someone who may act on everyone's records can enter it for another employee (their page → Bank comp time), with a reason; it goes through that employee's approval chain like their own.
 2. It runs through the same approval chain as a leave request.
 3. On final approval, a `COMP_EARNED` entry is written against the Comp Time type at the org's configured multiplier (default 1.0), dated on the day worked. Which leave type receives it is an org setting; clearing it switches overtime logging off.
 4. Spending comp time is an ordinary leave request against the Comp Time type, so it follows the 240-minute leave increment. Odd remainders banked at 15-minute granularity are spendable via the stranded-balance exception above.
