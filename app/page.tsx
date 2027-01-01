@@ -4,7 +4,7 @@ import { EmailWarning } from '@/components/email-warning'
 import { LeaveTypeName } from '@/components/request-table'
 import { todayIn } from '@/lib/accrual/dates'
 import { requireUser } from '@/lib/authz'
-import { leaveSummariesFor, type LeaveTypeSummary } from '@/lib/dashboard/queries'
+import { leaveSummariesFor, otherLeaveFor, type LeaveTypeSummary } from '@/lib/dashboard/queries'
 import { db } from '@/lib/db'
 import { formatDuration } from '@/lib/duration'
 import { orgSettingsOrThrow } from '@/lib/ledger/policies'
@@ -16,8 +16,9 @@ export default async function DashboardPage() {
   const org = await orgSettingsOrThrow()
   const today = todayIn(org.timezone)
 
-  const [summaries, upcoming, counts, chain] = await Promise.all([
+  const [summaries, otherLeave, upcoming, counts, chain] = await Promise.all([
     leaveSummariesFor(user, org, today),
+    otherLeaveFor(user.id, org, today),
     upcomingFor(user.id, today),
     requestStatusCounts(user.id),
     db.approvalChainStep.findMany({
@@ -61,6 +62,46 @@ export default async function DashboardPage() {
           </ul>
         )}
       </section>
+
+      {otherLeave.length > 0 && (
+        <section aria-labelledby="other-heading" className="space-y-3">
+          <div>
+            <h2 id="other-heading" className="text-lg font-semibold">
+              Other time away
+            </h2>
+            <p className="text-sm text-muted">Recorded only. None of it comes out of a balance.</p>
+          </div>
+          {otherLeave.map(({ year, rows }) => (
+            <div key={year} className="th-card overflow-x-auto px-4">
+              <table className="w-full text-sm">
+                <caption className="sr-only">Other time away in {year}</caption>
+                <thead className="text-left text-xs uppercase tracking-wide text-muted">
+                  <tr>
+                    <th className="py-2 pr-4 font-medium">{year}</th>
+                    <th className="py-2 pr-4 text-right font-medium">Taken</th>
+                    <th className="py-2 pr-4 text-right font-medium">Scheduled</th>
+                    <th className="py-2 text-right font-medium">Pending</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {rows.map((row) => (
+                    <tr key={row.typeId}>
+                      <th scope="row" className="py-2 pr-4 text-left font-medium">
+                        <LeaveTypeName leaveType={row} />
+                      </th>
+                      <td className="py-2 pr-4 text-right tabular-nums">{show(row.takenMinutes)}</td>
+                      <td className="py-2 pr-4 text-right tabular-nums">
+                        {show(row.scheduledMinutes)}
+                      </td>
+                      <td className="py-2 text-right tabular-nums">{show(row.pendingMinutes)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ))}
+        </section>
+      )}
 
       <section aria-labelledby="upcoming-heading" className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">

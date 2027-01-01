@@ -59,6 +59,8 @@ export function LeaveTypeFields({
     requiresApproval: boolean
     countsTowardRollover: boolean
     allowsNegativeBalance: boolean
+    trackedOnly: boolean
+    requiresDescription: boolean
     isActive: boolean
   }
 }) {
@@ -139,6 +141,18 @@ export function LeaveTypeFields({
           label="May go negative"
           defaultChecked={defaults?.allowsNegativeBalance ?? false}
           hint="Lets an employee borrow against future accrual. Off for most types."
+        />
+        <Checkbox
+          name="trackedOnly"
+          label="Tracked only (no balance)"
+          defaultChecked={defaults?.trackedOnly ?? false}
+          hint="For conference, jury duty and the like: requested and approved as usual, with no balance, accrual or carry over."
+        />
+        <Checkbox
+          name="requiresDescription"
+          label="Requires a description"
+          defaultChecked={defaults?.requiresDescription ?? false}
+          hint="The request cannot be submitted without saying what it is for."
         />
         <Checkbox name="isActive" label="Active" defaultChecked={defaults?.isActive ?? true} />
       </div>

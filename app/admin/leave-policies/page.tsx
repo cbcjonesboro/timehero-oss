@@ -25,7 +25,7 @@ export default async function LeavePoliciesPage() {
       },
     }),
     db.leaveType.findMany({
-      where: { isActive: true },
+      where: { isActive: true, trackedOnly: false },
       orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
       select: { id: true, name: true },
     }),

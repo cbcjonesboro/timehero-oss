@@ -44,7 +44,7 @@ export default async function RolloverPage() {
   const { year, drafts } = await buildSummaries([user.id])
   const queued = await db.notification.count({ where: { key: summaryKey(year) } })
   const types = await db.leaveType.findMany({
-    where: { isActive: true },
+    where: { isActive: true, trackedOnly: false },
     orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
     include: {
       rolloverRule: true,

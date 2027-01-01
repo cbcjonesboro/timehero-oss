@@ -25,7 +25,7 @@ export default async function EditEmployeeTypePage({
   const chosenTypes = type.policies.map((p) => p.leaveTypeId)
   const chosenPolicies = type.policies.map((p) => p.leavePolicyId)
   const leaveTypes = await db.leaveType.findMany({
-    where: { OR: [{ isActive: true }, { id: { in: chosenTypes } }] },
+    where: { trackedOnly: false, OR: [{ isActive: true }, { id: { in: chosenTypes } }] },
     orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
     select: {
       id: true,

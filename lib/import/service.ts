@@ -371,7 +371,7 @@ async function importBalances(
     (await subjectsForAccrual(opts.asOf, tx)).map((s) => [s.employee.id, s]),
   )
   const leaveTypes = new Map(
-    (await tx.leaveType.findMany({ select: { id: true, code: true, name: true, accruableBy: true } })).map(
+    (await tx.leaveType.findMany({ select: { id: true, code: true, name: true, accruableBy: true, trackedOnly: true } })).map(
       (t) => [t.code, t],
     ),
   )
@@ -396,6 +396,10 @@ async function importBalances(
     const leaveType = leaveTypes.get(row.leaveTypeCode)
     if (!leaveType) {
       fail(row.line, `leave_type: no leave type has the code ${row.leaveTypeCode}.`)
+      continue
+    }
+    if (leaveType.trackedOnly) {
+      fail(row.line, `${leaveType.name} is tracked only and keeps no balance.`)
       continue
     }
     if (!accruableBy(leaveType.accruableBy, employee.employmentType)) {

@@ -12,7 +12,7 @@ import { addDays, todayIn } from "@/lib/accrual/dates";
 import { db } from '@/lib/db'
 import { incrementOptions } from "@/lib/duration";
 import { leaveSummariesFor } from "@/lib/dashboard/queries";
-import { orgSettingsOrThrow } from "@/lib/ledger/policies";
+import { accruableBy, orgSettingsOrThrow } from "@/lib/ledger/policies";
 import { GENERATE_MONTHS_AHEAD } from "@/lib/payperiods/sync";
 
 import { MAX_REQUEST_DAYS } from "./schema";
@@ -37,7 +37,7 @@ export async function leaveFormProps(
     ),
   );
 
-  const [summaries, holidays] = await Promise.all([
+  const [summaries, trackedOnly, described, holidays] = await Promise.all([
     // The dashboard's own figures, so the dropdown cannot disagree with it.
     leaveSummariesFor(
       employee,
@@ -47,6 +47,15 @@ export async function leaveFormProps(
       },
       today,
     ),
+    db.leaveType.findMany({
+      where: { isActive: true, trackedOnly: true },
+      select: { id: true, name: true, accruableBy: true },
+      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+    }),
+    db.leaveType.findMany({
+      where: { requiresDescription: true },
+      select: { id: true },
+    }),
     db.holiday.findMany({
       // Past dates are requestable — sick leave is often recorded after the
       // fact — so the calendar reaches back a year as well as forward.
@@ -60,13 +69,20 @@ export async function leaveFormProps(
   // What is offered is what is still unscheduled: the balance less approved
   // leave booked ahead and requests awaiting approval. When amending, those
   // include the request being amended, so the plain balance is shown instead.
-  const leaveTypes = summaries.map((t) => ({
-    id: t.id,
-    name: t.name,
-    balanceMinutes: opts.amending
-      ? t.balanceMinutes
-      : t.balanceMinutes - t.bookedMinutes - t.pendingMinutes,
-  }));
+  // Tracked-only types follow, with no balance to show.
+  const needsDescription = new Set(described.map((t) => t.id));
+  const leaveTypes = [
+    ...summaries.map((t) => ({
+      id: t.id,
+      name: t.name,
+      balanceMinutes: opts.amending
+        ? t.balanceMinutes
+        : t.balanceMinutes - t.bookedMinutes - t.pendingMinutes,
+    })),
+    ...trackedOnly
+      .filter((t) => accruableBy(t.accruableBy, employee.employmentType))
+      .map((t) => ({ id: t.id, name: t.name, balanceMinutes: null })),
+  ].map((t) => ({ ...t, requiresDescription: needsDescription.has(t.id) }));
 
   const options = incrementOptions({
     incrementMinutes: org.minimumRequestIncrementMinutes,

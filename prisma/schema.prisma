@@ -501,6 +501,13 @@ model LeaveType {
 
   accruableBy AccruableBy @default(ALL)
 
+  /// Only recorded: no balance, accrual or rollover, and no ledger entries.
+  /// Approved requests are the record of it.
+  trackedOnly Boolean @default(false)
+
+  /// A request of this type has to say what it is for.
+  requiresDescription Boolean @default(false)
+
   /// Used by the history heatmap.
   colorHex String @default("#1d4ed8")
 

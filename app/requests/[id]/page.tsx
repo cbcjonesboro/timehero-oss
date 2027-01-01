@@ -296,7 +296,9 @@ export default async function RequestPage({ params }: PageProps<'/requests/[id]'
             <h2 className="text-lg font-semibold">Cancel</h2>
             <p className="mt-1 text-sm text-muted">
               {request.status === 'APPROVED'
-                ? 'The time is given back to the balance and the approvers are told. The original entries stay in the ledger, alongside the entries that return them.'
+                ? request.leaveType.trackedOnly
+                  ? 'The approvers are told. No balance is involved.'
+                  : 'The time is given back to the balance and the approvers are told. The original entries stay in the ledger, alongside the entries that return them.'
                 : 'Nobody further will be asked to approve it.'}
             </p>
           </div>

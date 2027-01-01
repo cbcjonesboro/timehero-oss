@@ -52,7 +52,7 @@ export async function buildSummaries(
   })
   const subjects = new Map((await subjectsForAccrual(today)).map((s) => [s.employee.id, s]))
   const leaveTypes = await db.leaveType.findMany({
-    where: { isActive: true },
+    where: { isActive: true, trackedOnly: false },
     orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
     select: {
       id: true,

@@ -18,7 +18,7 @@
 import type { Prisma } from '@prisma/client'
 
 import { writeAudit } from '@/lib/audit'
-import { benefitYearContaining, maxDate, todayIn } from '@/lib/accrual/dates'
+import { addDays, benefitYearContaining, maxDate, todayIn } from '@/lib/accrual/dates'
 import type { ProposedEntry } from '@/lib/accrual/types'
 import { db } from '@/lib/db'
 import { formatDuration } from '@/lib/duration'
@@ -109,6 +109,33 @@ function usageEntries(
     sourceType: SOURCE_TYPE,
     sourceId: request.id,
   }))
+}
+
+/**
+ * Tracked-only leave touches no balance, so a closed year is no obstacle to
+ * recording it. It still reaches no further back than the year before.
+ */
+function refuseTooOld(
+  dates: readonly Date[],
+  today: Date,
+  org: { benefitYearStartMonth: number; benefitYearStartDay: number },
+) {
+  const month = org.benefitYearStartMonth
+  const day = org.benefitYearStartDay
+  const current = benefitYearContaining(today, month, day)
+  const previous = benefitYearContaining(addDays(current.start, -1), month, day)
+  const early = dates.find((d) => d < previous.start)
+  if (early) {
+    throw new RequestError(`This leave can be recorded back to ${iso(previous.start)}.`)
+  }
+}
+
+function requireDescription(type: { requiresDescription: boolean }, note: string | undefined) {
+  if (type.requiresDescription && !note) {
+    throw new RequestError('Please correct the errors below.', {
+      note: ['Say what it is for, and why no other leave type fits.'],
+    })
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -227,11 +254,6 @@ export async function submitLeaveRequest(
       `Requests can reach as far ahead as ${iso(latest)}, which is as far as the pay calendar goes.`,
     )
   }
-  refuseClosedYear(
-    days.map((d) => isoToDate(d.date)),
-    benefitYearContaining(today, org.benefitYearStartMonth, org.benefitYearStartDay).start,
-  )
-
   return db.$transaction(async (tx) => {
     await lockEmployee(tx, employeeId)
 
@@ -251,6 +273,8 @@ export async function submitLeaveRequest(
         isActive: true,
         accruableBy: true,
         requiresApproval: true,
+        trackedOnly: true,
+        requiresDescription: true,
       },
     })
 
@@ -269,10 +293,21 @@ export async function submitLeaveRequest(
     const describe = describer(org, employee.standardMinutesPerDay)
     const dates = days.map((d) => isoToDate(d.date))
 
-    const ctx = await loadLeaveContext(
-      { employeeId, leaveTypeId, today, benefitYearStart: benefitYearStart(org) },
-      tx,
-    )
+    if (leaveType.trackedOnly) refuseTooOld(dates, today, org)
+    else {
+      refuseClosedYear(
+        dates,
+        benefitYearContaining(today, org.benefitYearStartMonth, org.benefitYearStartDay).start,
+      )
+    }
+    requireDescription(leaveType, note)
+
+    const ctx = leaveType.trackedOnly
+      ? null
+      : await loadLeaveContext(
+          { employeeId, leaveTypeId, today, benefitYearStart: benefitYearStart(org) },
+          tx,
+        )
     const holidays = await tx.holiday.findMany({
       where: { date: { in: dates } },
       select: { date: true, name: true },
@@ -291,7 +326,7 @@ export async function submitLeaveRequest(
       bookedMinutes.set(iso(day.date), (bookedMinutes.get(iso(day.date)) ?? 0) + day.minutes)
     }
 
-    const assessment = assess(ctx, days)
+    const assessment = ctx ? assess(ctx, days) : null
 
     const errors = checkDays({
       days,
@@ -300,15 +335,15 @@ export async function submitLeaveRequest(
       minutesPerDay: employee.standardMinutesPerDay,
       holidays: new Map(holidays.map((h) => [iso(h.date), h.name])),
       bookedMinutes,
-      availableMinutes: assessment.availableMinutes,
+      availableMinutes: assessment?.availableMinutes ?? 0,
       describe,
     })
     if (Object.keys(errors).length > 0) {
       throw new RequestError('Please correct the errors below.', errors)
     }
 
-    const overdrawn = Boolean(assessment.shortfall)
-    if (assessment.shortfall && !(onBehalf?.approveNow && onBehalf.allowOverdraw)) {
+    const overdrawn = Boolean(assessment?.shortfall)
+    if (assessment?.shortfall && !(onBehalf?.approveNow && onBehalf.allowOverdraw)) {
       throw new RequestError(
         shortfallMessage(leaveType.name, assessment.shortfall, describe, 'submit'),
       )
@@ -334,7 +369,9 @@ export async function submitLeaveRequest(
           days: { create: dayRows },
         },
       })
-      await writeEntries(usageEntries(request, dayRows), { createdById: actor.id }, tx)
+      if (!leaveType.trackedOnly) {
+        await writeEntries(usageEntries(request, dayRows), { createdById: actor.id }, tx)
+      }
       await writeAudit(
         {
           actorId: actor.id,
@@ -496,46 +533,50 @@ export async function decideLeaveRequest(actor: Actor, args: DecideArgs): Promis
     }
 
     if (outcome.result === 'APPROVED') {
-      const today = todayIn(org.timezone)
+      // Tracked-only leave has no balance to re-check and nothing to write.
+      if (!request.leaveType.trackedOnly) {
+        const today = todayIn(org.timezone)
 
-      // A request submitted in December and approved in January: the year it
-      // was for has rolled over without it, so writing its USAGE now would
-      // take the time out of the new year's balance instead. Throwing rolls
-      // back the step update above.
-      refuseClosedYear(
-        request.days.map((d) => d.date),
-        benefitYearContaining(today, org.benefitYearStartMonth, org.benefitYearStartDay).start,
-        'approve',
-      )
-
-      const ctx = await loadLeaveContext(
-        {
-          employeeId: request.employeeId,
-          leaveTypeId: request.leaveTypeId,
-          today,
-          benefitYearStart: benefitYearStart(org),
-          excludeRequestId: request.id,
-        },
-        tx,
-      )
-
-      const days: DayInput[] = request.days.map((d) => ({ date: iso(d.date), minutes: d.minutes }))
-      const assessment = assess(ctx, days)
-
-      if (assessment.shortfall) {
-        // Throwing rolls back the step update above, so the request is left
-        // exactly as it was.
-        throw new RequestError(
-          shortfallMessage(
-            request.leaveType.name,
-            assessment.shortfall,
-            describer(org, ctx.employee.standardMinutesPerDay),
-            'approve',
-          ),
+        // A request submitted in December and approved in January: the year it
+        // was for has rolled over without it, so writing its USAGE now would
+        // take the time out of the new year's balance instead. Throwing rolls
+        // back the step update above.
+        refuseClosedYear(
+          request.days.map((d) => d.date),
+          benefitYearContaining(today, org.benefitYearStartMonth, org.benefitYearStartDay).start,
+          'approve',
         )
+
+        const ctx = await loadLeaveContext(
+          {
+            employeeId: request.employeeId,
+            leaveTypeId: request.leaveTypeId,
+            today,
+            benefitYearStart: benefitYearStart(org),
+            excludeRequestId: request.id,
+          },
+          tx,
+        )
+
+        const days: DayInput[] = request.days.map((d) => ({ date: iso(d.date), minutes: d.minutes }))
+        const assessment = assess(ctx, days)
+
+        if (assessment.shortfall) {
+          // Throwing rolls back the step update above, so the request is left
+          // exactly as it was.
+          throw new RequestError(
+            shortfallMessage(
+              request.leaveType.name,
+              assessment.shortfall,
+              describer(org, ctx.employee.standardMinutesPerDay),
+              'approve',
+            ),
+          )
+        }
+
+        await writeEntries(usageEntries(request, request.days), { createdById: actor.id }, tx)
       }
 
-      await writeEntries(usageEntries(request, request.days), { createdById: actor.id }, tx)
       await tx.leaveRequest.update({
         where: { id: request.id },
         data: { status: 'APPROVED', resolvedAt: now },
@@ -704,7 +745,6 @@ export async function amendLeaveRequest(
     )
   }
   const newDates = days.map((d) => isoToDate(d.date))
-  refuseClosedYear(newDates, yearStart)
 
   await db.$transaction(async (tx) => {
     const request = await lockedRequest(tx, args.requestId)
@@ -716,7 +756,7 @@ export async function amendLeaveRequest(
       throw new RequestError('Only a pending or approved request can be amended.')
     }
     const oldDates = request.days.map((d) => d.date)
-    refuseClosedYear(oldDates, yearStart)
+    if (!request.leaveType.trackedOnly) refuseClosedYear(oldDates, yearStart)
     await refuseLockedTimesheets(tx, request.employeeId, [...oldDates, ...newDates])
 
     const employee = await tx.employee.findUniqueOrThrow({
@@ -725,7 +765,14 @@ export async function amendLeaveRequest(
     })
     const leaveType = await tx.leaveType.findUnique({
       where: { id: leaveTypeId },
-      select: { id: true, name: true, isActive: true, accruableBy: true },
+      select: {
+        id: true,
+        name: true,
+        isActive: true,
+        accruableBy: true,
+        trackedOnly: true,
+        requiresDescription: true,
+      },
     })
     if (
       !leaveType ||
@@ -737,21 +784,27 @@ export async function amendLeaveRequest(
       })
     }
 
+    if (leaveType.trackedOnly) refuseTooOld(newDates, today, org)
+    else refuseClosedYear(newDates, yearStart)
+    requireDescription(leaveType, note)
+
     const describe = describer(org, employee.standardMinutesPerDay)
-    const ctx = await loadLeaveContext(
-      {
-        employeeId: request.employeeId,
-        leaveTypeId,
-        today,
-        benefitYearStart: benefitYearStart(org),
-        excludeRequestId: request.id,
-      },
-      tx,
-    )
+    const ctx = leaveType.trackedOnly
+      ? null
+      : await loadLeaveContext(
+          {
+            employeeId: request.employeeId,
+            leaveTypeId,
+            today,
+            benefitYearStart: benefitYearStart(org),
+            excludeRequestId: request.id,
+          },
+          tx,
+        )
     // An approved request's own usage is already on the ledger. Judge the new
     // days as if it had been given back, which is what is about to happen.
     const reversals: ProposedEntry[] =
-      request.status === 'APPROVED'
+      request.status === 'APPROVED' && !request.leaveType.trackedOnly
         ? request.days.map((day) => ({
             employeeId: request.employeeId,
             leaveTypeId: request.leaveTypeId,
@@ -765,7 +818,7 @@ export async function amendLeaveRequest(
             sourceId: request.id,
           }))
         : []
-    if (request.leaveTypeId === leaveTypeId) {
+    if (ctx && request.leaveTypeId === leaveTypeId) {
       ctx.ledger = [
         ...ctx.ledger,
         ...reversals.map((r, i) => ({
@@ -798,7 +851,7 @@ export async function amendLeaveRequest(
       bookedMinutes.set(iso(day.date), (bookedMinutes.get(iso(day.date)) ?? 0) + day.minutes)
     }
 
-    const assessment = assess(ctx, days)
+    const assessment = ctx ? assess(ctx, days) : null
     const errors = checkDays({
       days,
       incrementMinutes: org.minimumRequestIncrementMinutes,
@@ -806,13 +859,13 @@ export async function amendLeaveRequest(
       minutesPerDay: employee.standardMinutesPerDay,
       holidays: new Map(holidays.map((h) => [iso(h.date), h.name])),
       bookedMinutes,
-      availableMinutes: assessment.availableMinutes,
+      availableMinutes: assessment?.availableMinutes ?? 0,
       describe,
     })
     if (Object.keys(errors).length > 0) {
       throw new RequestError('Please correct the errors below.', errors)
     }
-    if (assessment.shortfall && !args.allowOverdraw) {
+    if (assessment?.shortfall && !args.allowOverdraw) {
       throw new RequestError(
         shortfallMessage(leaveType.name, assessment.shortfall, describe, 'submit'),
       )
@@ -834,11 +887,13 @@ export async function amendLeaveRequest(
 
     if (request.status === 'APPROVED') {
       await writeEntries(reversals, { createdById: actor.id }, tx)
-      await writeEntries(
-        usageEntries({ id: request.id, employeeId: request.employeeId, leaveTypeId }, dayRows),
-        { createdById: actor.id },
-        tx,
-      )
+      if (!leaveType.trackedOnly) {
+        await writeEntries(
+          usageEntries({ id: request.id, employeeId: request.employeeId, leaveTypeId }, dayRows),
+          { createdById: actor.id },
+          tx,
+        )
+      }
     }
 
     await writeAudit(
@@ -858,7 +913,7 @@ export async function amendLeaveRequest(
           leaveTypeId,
           totalMinutes,
           days,
-          overdrawn: Boolean(assessment.shortfall),
+          overdrawn: Boolean(assessment?.shortfall),
         },
         reason: args.reason,
       },
@@ -923,7 +978,7 @@ export async function cancelLeaveRequest(
 
     const now = new Date()
 
-    if (request.status === 'APPROVED') {
+    if (request.status === 'APPROVED' && !request.leaveType.trackedOnly) {
       const yearStart = benefitYearContaining(
         today,
         org.benefitYearStartMonth,
@@ -1010,7 +1065,7 @@ async function lockedRequest(tx: Tx, requestId: string) {
       leaveTypeId: true,
       status: true,
       totalMinutes: true,
-      leaveType: { select: { name: true } },
+      leaveType: { select: { name: true, trackedOnly: true } },
     },
   })
   const days = await tx.leaveRequestDay.findMany({

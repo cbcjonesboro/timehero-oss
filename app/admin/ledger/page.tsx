@@ -37,7 +37,7 @@ export default async function LedgerPage({ searchParams }: PageProps<'/admin/led
       orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
     }),
     db.leaveType.findMany({
-      where: { isActive: true },
+      where: { isActive: true, trackedOnly: false },
       select: { id: true, name: true, code: true, accruableBy: true },
       orderBy: { sortOrder: 'asc' },
     }),

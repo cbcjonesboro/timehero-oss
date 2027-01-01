@@ -13,7 +13,13 @@ import {
   type RequestPreview,
 } from '@/lib/requests/actions'
 
-export type LeaveTypeChoice = { id: string; name: string; balanceMinutes: number }
+export type LeaveTypeChoice = {
+  id: string
+  name: string
+  /** Null for a tracked-only type, which has no balance. */
+  balanceMinutes: number | null
+  requiresDescription: boolean
+}
 
 type Props = {
   leaveTypes: LeaveTypeChoice[]
@@ -129,8 +135,11 @@ export function LeaveRequestForm(props: Props) {
   const days = (range ?? []).map((iso) => ({ date: iso, minutes: chosen[iso] ?? defaultFor(iso) }))
   const taken = days.filter((d) => d.minutes > 0)
   const total = taken.reduce((sum, d) => sum + d.minutes, 0)
+  const selected = props.leaveTypes.find((t) => t.id === leaveTypeId)
+  const trackedOnly = selected?.balanceMinutes === null
+  const describe = selected?.requiresDescription ?? false
   const previewKey =
-    leaveTypeId && taken.length > 0
+    leaveTypeId && !trackedOnly && taken.length > 0
       ? JSON.stringify({
           leaveTypeId,
           days: taken,
@@ -174,7 +183,7 @@ export function LeaveRequestForm(props: Props) {
     )
   }
 
-  const mayOverdraw = props.admin && (props.admin.mode === 'amend' || approveNow)
+  const mayOverdraw = !trackedOnly && props.admin && (props.admin.mode === 'amend' || approveNow)
 
   return (
     <form action={formAction} className="space-y-6">
@@ -199,11 +208,24 @@ export function LeaveRequestForm(props: Props) {
           onChange={(e) => setLeaveTypeId(e.target.value)}
           className="th-input"
         >
-          {props.leaveTypes.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name} — {show(t.balanceMinutes)} unscheduled
-            </option>
-          ))}
+          {props.leaveTypes.map((t) =>
+            t.balanceMinutes === null ? null : (
+              <option key={t.id} value={t.id}>
+                {t.name} — {show(t.balanceMinutes)} unscheduled
+              </option>
+            ),
+          )}
+          {props.leaveTypes.some((t) => t.balanceMinutes === null) && (
+            <optgroup label="Other time away (no balance used)">
+              {props.leaveTypes
+                .filter((t) => t.balanceMinutes === null)
+                .map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+            </optgroup>
+          )}
         </select>
         {errors.leaveTypeId?.map((e) => (
           <p key={e} className="th-field-error">
@@ -311,7 +333,9 @@ export function LeaveRequestForm(props: Props) {
             <span className="font-medium">{show(total)}</span> over {taken.length}{' '}
             {taken.length === 1 ? 'day' : 'days'}
           </p>
-          {preview?.ok ? (
+          {trackedOnly ? (
+            <p className="text-muted">Recorded only. Nothing comes out of a balance.</p>
+          ) : preview?.ok ? (
             <>
               <p>
                 <span className="text-muted">Projected balance on {dayLabel(taken[0].date)}:</span>{' '}
@@ -345,11 +369,18 @@ export function LeaveRequestForm(props: Props) {
 
       <div>
         <label htmlFor="note" className="th-label">
-          Note <span className="font-normal text-muted">(optional)</span>
+          {describe ? (
+            'What is it for, and why does no other leave type fit?'
+          ) : (
+            <>
+              Note <span className="font-normal text-muted">(optional)</span>
+            </>
+          )}
         </label>
         <textarea
           id="note"
           name="note"
+          required={describe}
           maxLength={500}
           rows={2}
           defaultValue={props.initial?.note}

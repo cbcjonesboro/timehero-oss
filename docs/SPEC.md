@@ -239,3 +239,12 @@ Under `/reports`, for administrators and finance: balance report as of any date;
 ## Out of scope for v1
 
 Payroll system integration (CSV export only), FMLA tracking, shift scheduling, native mobile apps (the web UI is responsive), multi-org tenancy.
+
+## Tracked-only leave
+
+A leave type marked "tracked only" (conference, jury duty and the like) is requested and
+approved like any other, but keeps no balance: no policy, accrual, rollover or ledger
+entries, and no balance check. The approved request is the record. Because no balance is
+affected, it can be entered for the current or previous benefit year. A type can also
+require a description, for a catch-all such as "Other". The dashboard totals these apart
+from balances. Whether a type is tracked only cannot change once it is in use.
