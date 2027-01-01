@@ -180,6 +180,8 @@ export async function runBenefitYearRollover(asOf: Date, run: JobRunContext): Pr
     // See `countStale`. Non-zero needs a human and an ADJUSTMENT.
     rolloversNeedingCorrection: stale,
     failures: failures.length,
+    // Tells the accrual job, which runs next, to send everyone their balances.
+    announceYearSummary: entriesCreated > 0,
   }
 
   await notifyAdministrators(detail)

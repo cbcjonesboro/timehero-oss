@@ -172,7 +172,7 @@ export function emailText(firstName: string, body: string, url: string): string 
     '',
     body,
     '',
-    `Open it in TimeHero: ${appUrl()}${url}`,
+    `${url === '/' ? 'Go to your TimeHero dashboard' : 'Open it in TimeHero'}: ${appUrl()}${url}`,
     '',
     '—',
     `You can choose which notifications you get, and how: ${appUrl()}/notifications`,

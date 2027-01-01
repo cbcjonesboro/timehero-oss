@@ -36,6 +36,11 @@ Four rules keep this safe:
 
 Permissions govern the application. Whoever owns the Azure subscription or the database can read the data directly; separating those duties is outside TimeHero. Entra group sync is a later option, not v1.
 
+**Emails about your own time.** A monthly accrual is announced with the new balance (not the
+year's first, which is in the summary). After a rollover, each person is sent their balances:
+what carried over, what did not, what is new, and the rule. An administrator can also send it
+from Rollover; each person gets it once a year. Both have their own organization-wide switch.
+
 ## Authentication
 
 Microsoft Entra ID (M365) via Auth.js. First sign-in matches the Entra `oid`/UPN to an Employee row.

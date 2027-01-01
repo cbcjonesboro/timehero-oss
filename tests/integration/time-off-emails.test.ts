@@ -1,0 +1,95 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+
+import { todayIn } from '@/lib/accrual/dates'
+import { db } from '@/lib/db'
+import { runAccrual } from '@/lib/jobs/accrue'
+import { buildSummaries, sendDueSummaries, sendSummaries } from '@/lib/year-summary/service'
+
+/**
+ * The emails about someone's own time, against real Postgres: a monthly accrual
+ * is announced once, the year's first is left to the summary, and the summary
+ * reaches each person once.
+ */
+
+const RUN = `etest-${Date.now().toString(36)}`
+const started = new Date()
+let typeId: string
+let policyId: string
+let employeeId: string
+let year: number
+
+const run = { jobRunId: null } as unknown as Parameters<typeof runAccrual>[1]
+const monthStart = (month: number) => new Date(Date.UTC(year, month, 1))
+const notices = (type: 'ACCRUAL_ADDED' | 'YEAR_SUMMARY') =>
+  db.notification.findMany({
+    where: { recipientId: employeeId, type },
+    select: { body: true, url: true },
+  })
+
+beforeAll(async () => {
+  const org = await db.orgSettings.findUniqueOrThrow({ where: { id: 1 } })
+  year = todayIn(org.timezone).getUTCFullYear()
+
+  const type = await db.leaveType.create({ data: { code: RUN, name: `${RUN} sick` } })
+  typeId = type.id
+  const policy = await db.leavePolicy.create({
+    data: { name: RUN, leaveTypeId: typeId, method: 'MONTHLY', annualMinutes: 12 * 480 },
+  })
+  policyId = policy.id
+  const employee = await db.employee.create({
+    data: {
+      email: `${RUN}@example.test`,
+      firstName: RUN,
+      lastName: 'monthly',
+      employmentType: 'SALARIED_EXEMPT',
+      hireDate: new Date('2015-01-01'),
+    },
+  })
+  employeeId = employee.id
+  await db.employeeLeavePolicy.create({
+    data: { employeeId, leavePolicyId: policyId, effectiveFrom: new Date('2015-01-01') },
+  })
+})
+
+afterAll(async () => {
+  await db.notification.deleteMany({
+    where: { createdAt: { gte: started }, type: { in: ['ACCRUAL_ADDED', 'YEAR_SUMMARY'] } },
+  })
+  await db.ledgerEntry.deleteMany({ where: { createdAt: { gte: started } } })
+  await db.employeeLeavePolicy.deleteMany({ where: { employeeId } })
+  await db.employee.delete({ where: { id: employeeId } })
+  await db.leavePolicy.delete({ where: { id: policyId } })
+  await db.leaveType.delete({ where: { id: typeId } })
+})
+
+describe('monthly accrual notices', () => {
+  it('leaves the year’s first share to the summary', async () => {
+    await runAccrual(monthStart(0), run)
+    expect(await notices('ACCRUAL_ADDED')).toEqual([])
+  })
+
+  it('announces a later month once, with the new balance', async () => {
+    await runAccrual(monthStart(1), run)
+    await runAccrual(monthStart(1), run)
+
+    expect(await notices('ACCRUAL_ADDED')).toEqual([
+      { body: `1 day of ${RUN} sick was added. You now have 2 days.`, url: '/' },
+    ])
+  })
+})
+
+describe('start-of-year summary', () => {
+  it('is not sent by itself for a year whose rollover did not ask', async () => {
+    expect(await sendDueSummaries()).toBe(0)
+  })
+
+  it('reaches each person once', async () => {
+    const [draft] = (await buildSummaries([employeeId])).drafts
+    expect(draft.body).toContain(`${RUN} sick:`)
+    expect(draft.body).toContain('12 days a year, added monthly.')
+
+    await sendSummaries()
+    await sendSummaries()
+    expect(await notices('YEAR_SUMMARY')).toHaveLength(1)
+  })
+})
