@@ -123,6 +123,7 @@ export function EmployeeForm({
         <select
           id="employeeTypeId"
           name="employeeTypeId"
+          key={defaults?.employeeTypeId ?? ''}
           defaultValue={defaults?.employeeTypeId ?? ''}
           onChange={(event) => {
             // A pre-fill, not a binding: the administrator may still change
@@ -148,6 +149,7 @@ export function EmployeeForm({
             <select
               id="accessRoleId"
               name="accessRoleId"
+              key={defaults?.accessRoleId ?? ''}
               defaultValue={defaults?.accessRoleId ?? ''}
               className="th-input"
             >
@@ -177,6 +179,7 @@ export function EmployeeForm({
             ref={employmentTypeRef}
             id="employmentType"
             name="employmentType"
+            key={defaults?.employmentType ?? 'HOURLY'}
             defaultValue={defaults?.employmentType ?? 'HOURLY'}
             className="th-input"
           >
@@ -219,6 +222,7 @@ export function EmployeeForm({
           <select
             id="departmentId"
             name="departmentId"
+            key={defaults?.departmentId ?? ''}
             defaultValue={defaults?.departmentId ?? ''}
             className="th-input"
           >
@@ -235,6 +239,7 @@ export function EmployeeForm({
           <select
             id="workWeekId"
             name="workWeekId"
+            key={defaults?.workWeekId ?? ''}
             defaultValue={defaults?.workWeekId ?? ''}
             className="th-input"
           >
@@ -256,6 +261,7 @@ export function EmployeeForm({
           <select
             id="payScheduleId"
             name="payScheduleId"
+            key={defaults?.payScheduleId ?? ''}
             defaultValue={defaults?.payScheduleId ?? ''}
             className="th-input"
           >

@@ -88,6 +88,7 @@ export function LeaveTypeFields({
           <select
             id="accruableBy"
             name="accruableBy"
+            key={defaults?.accruableBy ?? 'ALL'}
             defaultValue={defaults?.accruableBy ?? 'ALL'}
             className="th-input"
           >
@@ -185,6 +186,7 @@ export function LeavePolicyFields({
             id="leaveTypeId"
             name="leaveTypeId"
             required
+            key={defaults?.leaveTypeId}
             defaultValue={defaults?.leaveTypeId}
             className="th-input"
           >
@@ -221,6 +223,7 @@ export function LeavePolicyFields({
         <select
           id="method"
           name="method"
+          key={defaults?.method ?? 'ANNUAL_LUMP'}
           defaultValue={defaults?.method ?? 'ANNUAL_LUMP'}
           className="th-input"
         >
@@ -274,6 +277,7 @@ export function LeavePolicyFields({
         <select
           id="firstYearGrant"
           name="firstYearGrant"
+          key={defaults?.firstYearGrant ?? 'FULL_AFTER_WAITING'}
           defaultValue={defaults?.firstYearGrant ?? 'FULL_AFTER_WAITING'}
           className="th-input"
         >
@@ -318,6 +322,7 @@ export function PayScheduleFields({
         <select
           id="type"
           name="type"
+          key={defaults?.type ?? 'BIWEEKLY'}
           defaultValue={defaults?.type ?? 'BIWEEKLY'}
           className="th-input"
         >
@@ -392,7 +397,7 @@ export function CarryoverWindowFields({
   }
 }) {
   const monthSelect = (id: string, value?: number) => (
-    <select id={id} name={id} defaultValue={value ?? ''} required className="th-input">
+    <select id={id} name={id} key={value ?? ''} defaultValue={value ?? ''} required className="th-input">
       <option value="" disabled>
         Month…
       </option>
@@ -469,6 +474,7 @@ export function CarryoverWindowFields({
           <select
             id="capBasis"
             name="capBasis"
+            key={defaults?.capBasis ?? 'UNLIMITED'}
             defaultValue={defaults?.capBasis ?? 'UNLIMITED'}
             className="th-input"
           >
@@ -537,6 +543,7 @@ export function EmployeeTypeFields({
           <select
             id="employmentType"
             name="employmentType"
+            key={defaults?.employmentType ?? 'SALARIED_EXEMPT'}
             defaultValue={defaults?.employmentType ?? 'SALARIED_EXEMPT'}
             className="th-input"
           >
@@ -573,6 +580,7 @@ export function EmployeeTypeFields({
                 <select
                   id={field}
                   name={field}
+                  key={defaults?.policies[type.id] ?? ''}
                   defaultValue={defaults?.policies[type.id] ?? ''}
                   className="th-input"
                 >
