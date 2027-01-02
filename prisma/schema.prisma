@@ -147,6 +147,10 @@ model OrgSettings {
 
   displayUnit DisplayUnit @default(DAYS)
 
+  /// Shown on the page where comp time is banked — local guidance, such as
+  /// which events count double.
+  compBankingHint String?
+
   /// Basis points so comp-time maths stays integral. 10000 = 1.0x.
   compTimeMultiplierBps          Int @default(10000)
   overtimeWeeklyThresholdMinutes Int @default(2400)
@@ -965,12 +969,14 @@ model OvertimeLog {
   employeeId String
   employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
 
-  /// The day the time was worked. DATE, not a timestamp (rule 7).
+  /// The first day covered. DATE, not a timestamp (rule 7).
   date DateTime @db.Date
 
-  /// Time actually worked beyond normal hours, a positive multiple of the
-  /// timesheet increment — not the leave increment.
+  /// What is being banked across every day: the sum of `days`.
   minutes Int
+
+  /// Each day covered, decided together by one approval chain.
+  days OvertimeLogDay[]
 
   /// What the time was for. Required: it is what the approver judges.
   note String
@@ -1387,4 +1393,16 @@ model CompGrantRecipient {
   @@id([grantId, employeeId])
   @@index([employeeId])
   @@map("comp_grant_recipients")
+}
+
+model OvertimeLogDay {
+  overtimeLogId String
+  overtimeLog   OvertimeLog @relation(fields: [overtimeLogId], references: [id], onDelete: Cascade)
+
+  date    DateTime @db.Date
+  minutes Int
+
+  @@id([overtimeLogId, date])
+  @@index([date])
+  @@map("overtime_log_days")
 }

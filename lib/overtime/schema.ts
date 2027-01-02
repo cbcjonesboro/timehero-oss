@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { isValidIncrement, parseDuration } from '@/lib/duration'
+import { isValidIncrement } from '@/lib/duration'
 
 /**
  * Validation for overtime logs.
@@ -23,36 +23,43 @@ function isRealDate(value: string): boolean {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
 }
 
-/** A sanity bound, not a policy: nobody works more than a day in a day. */
-export const MAX_OVERTIME_MINUTES = 24 * 60
+/** Sanity bounds, not policy: what one date and one submission can hold. */
+export const MAX_DAYS_PER_DATE = 2
+export const MAX_DATES = 31
 
 export type OvertimeRules = {
+  /** Comp is banked in the leave increment — half days at the usual setting. */
   incrementMinutes: number
-  /** What "1d" means when someone types it. */
+  /** The employee's standard day. */
   minutesPerDay: number
 }
 
 export function overtimeLogInput(rules: OvertimeRules) {
-  return z.object({
-    date: z.string().refine(isRealDate, 'Enter the date you worked.'),
-    worked: z
-      .string()
-      .trim()
-      .min(1, 'Enter how long you worked.')
-      .transform((value, ctx) => {
-        const minutes = parseDuration(value, { minutesPerDay: rules.minutesPerDay })
-        if (minutes === null) {
-          ctx.addIssue({ code: 'custom', message: 'Enter a time such as 2h 15m, or 2:15.' })
-          return z.NEVER
-        }
-        return minutes
-      })
-      .refine((m) => m > 0, 'Enter how long you worked.')
-      .refine((m) => m <= MAX_OVERTIME_MINUTES, 'That is more than a day.')
+  const day = z.object({
+    date: z.string().refine(isRealDate, 'Enter a real date.'),
+    minutes: z.coerce
+      .number()
+      .int()
+      .min(0)
+      .max(MAX_DAYS_PER_DATE * rules.minutesPerDay, `At most ${MAX_DAYS_PER_DATE} days for one date.`)
       .refine(
-        (m) => isValidIncrement(m, rules.incrementMinutes),
-        `Record time worked in steps of ${rules.incrementMinutes} minutes.`,
+        (m) => m === 0 || isValidIncrement(m, rules.incrementMinutes),
+        `Bank comp time in steps of ${rules.incrementMinutes} minutes.`,
       ),
+  })
+
+  return z.object({
+    days: z
+      .array(day)
+      .max(MAX_DATES, `At most ${MAX_DATES} dates at a time.`)
+      // A date left at "none" is not part of the entry.
+      .transform((days) => days.filter((d) => d.minutes > 0))
+      .refine((days) => days.length > 0, 'Choose how much comp time for at least one date.')
+      .refine(
+        (days) => new Set(days.map((d) => d.date)).size === days.length,
+        'Each date can only appear once.',
+      )
+      .transform((days) => [...days].sort((a, b) => a.date.localeCompare(b.date))),
     note: z
       .string()
       .trim()

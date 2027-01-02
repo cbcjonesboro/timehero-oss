@@ -42,7 +42,7 @@ export function compMinutes(workedMinutes: number, multiplierBps: number): numbe
 }
 
 export type CompPlanArgs = {
-  log: { id: string; employeeId: string; date: Date; minutes: number }
+  log: { id: string; employeeId: string; date: Date; minutes: number; key?: string }
   /** The comp leave type the time is banked into. */
   leaveTypeId: string
   multiplierBps: number
@@ -111,6 +111,49 @@ export function planCompEarned(args: CompPlanArgs): CompPlan {
   }
 }
 
+/**
+ * A log covering several dates. Each date is planned as above, and a date in a
+ * closed year is judged with the earlier ones already on the books, so a
+ * rollover cap is not handed out once per date.
+ */
+export function planCompDays(
+  args: Omit<CompPlanArgs, 'log'> & {
+    log: { id: string; employeeId: string }
+    days: readonly { date: Date; minutes: number }[]
+  },
+): CompPlan {
+  const { days, log, ...rest } = args
+  const ordered = [...days].sort((a, b) => toUtcDay(a.date) - toUtcDay(b.date))
+  const before: ExistingEntry[] = []
+  const plans = ordered.map(({ date, minutes }) => {
+    const plan = planCompEarned({
+      ...rest,
+      entries: [...args.entries, ...before],
+      log: { ...log, date, minutes, key: ordered.length > 1 ? `${log.id}-${iso(date)}` : log.id },
+    })
+    const day = toUtcDay(date)
+    if (day < toUtcDay(args.currentYear.start) && day >= toUtcDay(args.previousYear.start)) {
+      before.push({
+        id: `~overtime-day-${iso(date)}`,
+        effectiveDate: date,
+        minutes: plan.grossMinutes,
+        kind: 'COMP_EARNED',
+        expiresOn: args.expiresAfterDays === null ? null : addDays(date, args.expiresAfterDays),
+      })
+    }
+    return plan
+  })
+
+  const explanations = [...new Set(plans.flatMap((p) => p.explanation ?? []))]
+  return {
+    grossMinutes: plans.reduce((sum, p) => sum + p.grossMinutes, 0),
+    earnedMinutes: plans.reduce((sum, p) => sum + p.earnedMinutes, 0),
+    entries: plans.flatMap((p) => p.entries),
+    explanation: explanations.length > 0 ? explanations.join(' ') : null,
+    expiredOn: plans.find((p) => p.expiredOn)?.expiredOn ?? null,
+  }
+}
+
 function planEntries(args: CompPlanArgs): CompPlan {
   const { log, currentYear, previousYear } = args
   const gross = compMinutes(log.minutes, args.multiplierBps)
@@ -144,7 +187,7 @@ function planEntries(args: CompPlanArgs): CompPlan {
           expiresOn: ownExpiry,
           // Under the log's row lock this is already written once; the key
           // makes the database refuse a second set whatever the code does.
-          periodKey: `OT-${log.id}`,
+          periodKey: `OT-${log.key ?? log.id}`,
           note: `Overtime worked ${iso(log.date)}`,
         },
       ],
@@ -193,7 +236,8 @@ function planEntries(args: CompPlanArgs): CompPlan {
     effectiveDate: currentYear.start,
     minutes: c.minutes,
     expiresOn: earlier(c.expiresOn, ownExpiry),
-    periodKey: carried.length === 1 ? `OT-${log.id}` : `OT-${log.id}-${index + 1}`,
+    periodKey:
+      carried.length === 1 ? `OT-${log.key ?? log.id}` : `OT-${log.key ?? log.id}-${index + 1}`,
     note: `Overtime worked ${iso(log.date)}, approved after the ${currentYear.label} rollover; carried as that rollover would have carried it`,
   }))
 

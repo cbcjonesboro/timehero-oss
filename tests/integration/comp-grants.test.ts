@@ -135,7 +135,7 @@ describe('comp grants', () => {
 
     await expect(grant(admin, [a], today)).rejects.toThrow('Already has comp time')
     await expect(
-      submitOvertimeLog(a, { date: iso(today), worked: '1h', note: 'Same service' }),
+      submitOvertimeLog(a, { days: [{ date: iso(today), minutes: DAY / 2 }], note: 'Same service' }),
     ).rejects.toThrow('already being given')
   })
 

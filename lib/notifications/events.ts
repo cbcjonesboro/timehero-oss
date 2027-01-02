@@ -12,7 +12,7 @@ import type { Prisma, PrismaClient } from '@prisma/client'
 
 import { db } from '@/lib/db'
 import { formatDuration } from '@/lib/duration'
-import { formatDateSpan, formatLeaveDate } from '@/lib/requests/format'
+import { formatDateSpan } from '@/lib/requests/format'
 import { formatPeriod } from '@/lib/timesheets/format'
 
 import { createNotifications, type NotificationDraft } from './notify'
@@ -75,18 +75,24 @@ export async function describeSubject(subject: Subject, client: Client = db): Pr
     case 'OVERTIME': {
       const l = await client.overtimeLog.findUniqueOrThrow({
         where: { id: subject.id },
-        select: { employeeId: true, date: true, minutes: true, employee: { select: person } },
+        select: {
+          employeeId: true,
+          date: true,
+          minutes: true,
+          days: { select: { date: true } },
+          employee: { select: person },
+        },
       })
       const amount = formatDuration(l.minutes, {
         minutesPerDay: l.employee.standardMinutesPerDay,
       })
-      const day = formatLeaveDate(l.date)
+      const span = formatDateSpan(l.days.length > 0 ? l.days.map((d) => d.date) : [l.date])
       return {
         requesterId: l.employeeId,
         requesterName: `${l.employee.firstName} ${l.employee.lastName}`,
         noun: 'Comp Time Bank Request',
-        what: `comp time for ${amount} worked on ${day}`,
-        yours: `Your comp time for ${day}`,
+        what: `${amount} of comp time for ${span}`,
+        yours: `Your comp time for ${span}`,
         url: `/overtime/${subject.id}`,
       }
     }

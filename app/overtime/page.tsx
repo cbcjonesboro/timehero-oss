@@ -28,7 +28,7 @@ export default async function OvertimePage() {
           <h1 className="text-2xl font-semibold">Bank comp time</h1>
           <p className="mt-1 text-sm text-muted">
             {availability.ok
-              ? `Time you have worked beyond your normal hours. Once approved it is banked as ${availability.leaveTypeName}, which you spend like any other leave.`
+              ? `Comp time you have asked to bank. Once approved it is banked as ${availability.leaveTypeName}, which you spend like any other leave.`
               : availability.reason}
           </p>
         </div>

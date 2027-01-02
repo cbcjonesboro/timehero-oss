@@ -14,6 +14,7 @@ const PERSON = { select: { id: true, firstName: true, lastName: true } } as cons
 const LIST_SELECT = {
   id: true,
   date: true,
+  days: { select: { date: true, minutes: true }, orderBy: { date: 'asc' } },
   minutes: true,
   status: true,
   earnedMinutes: true,
@@ -31,6 +32,7 @@ export async function overtimeDetail(id: string) {
     select: {
       id: true,
       date: true,
+      days: { select: { date: true, minutes: true }, orderBy: { date: 'asc' } },
       minutes: true,
       note: true,
       status: true,
@@ -123,3 +125,7 @@ export async function approvedOvertimeFor(employeeId: string) {
 }
 
 export type OvertimeListItem = Awaited<ReturnType<typeof overtimeFor>>[number]
+
+/** The dates a log covers. One written by an earlier release has only `date`. */
+export const datesOf = (log: { date: Date; days: readonly { date: Date }[] }): Date[] =>
+  log.days.length > 0 ? log.days.map((d) => d.date) : [log.date]

@@ -54,8 +54,8 @@ test('an exempt employee banks approved overtime as comp time', async ({ page })
 
   let submitted = false
   for (const day of candidateDays()) {
-    await page.getByLabel('Date worked').fill(day)
-    await page.getByLabel('Time worked beyond your normal hours').fill('2h 15m')
+    await page.getByLabel('First date').fill(day)
+    await page.locator(`select[name="day.${day}"]`).selectOption({ label: 'Half day' })
     await page.getByLabel('What it was for').fill('Evening rehearsal for the Christmas concert')
     await page.getByRole('button', { name: 'Submit for approval' }).click()
     await page.waitForURL(/\/overtime\/(?!new$)[a-z0-9]+$/, { timeout: 3000 }).catch(() => {})
@@ -63,7 +63,7 @@ test('an exempt employee banks approved overtime as comp time', async ({ page })
       submitted = true
       break
     }
-    await expect(formAlert(page)).toContainText('already logged')
+    await expect(formAlert(page).first()).toContainText('already logged')
   }
   expect(submitted, 'every candidate day already had a log').toBe(true)
 
@@ -119,8 +119,8 @@ test('an administrator banks comp time for someone, through their approvers', as
 
   let saved = false
   for (const day of lastYearDays()) {
-    await page.getByLabel('Date worked').fill(day)
-    await page.getByLabel('Time worked beyond their normal hours').fill('1h')
+    await page.getByLabel('First date').fill(day)
+    await expect(page.locator(`select[name="day.${day}"]`)).toBeVisible()
     await page.getByLabel('What it was for').fill('Christmas services')
     await page.getByLabel('Why you are entering it for them').fill('Still pending on the old form')
     await page.getByRole('button', { name: 'Submit for approval' }).click()
@@ -136,6 +136,26 @@ test('an administrator banks comp time for someone, through their approvers', as
   expect(saved).toBe(true)
   await expect(page.getByRole('heading', { name: /for Robin/ })).toBeVisible()
   await expect(page.getByText('Pending', { exact: true }).first()).toBeVisible()
+})
+
+test('a run of dates is one entry with an amount for each', async ({ page }) => {
+  await signIn(page, ADMIN)
+  await page.goto('/admin/employees')
+  await page.locator('a[href^="/admin/employees/c"]:visible').filter({ hasText: 'Robin' }).first().click()
+  await page.locator('main a[href^="/admin/employees/"][href$="/overtime"]').click()
+
+  const year = new Date().getUTCFullYear() - 1
+  const [first, second] = [`${year}-12-28`, `${year}-12-29`]
+  await page.getByLabel('First date').fill(first)
+  await page.getByLabel('Last date').fill(second)
+  await page.locator(`select[name="day.${second}"]`).selectOption({ label: '2 days' })
+  await expect(page.getByText('Total: 3 days')).toBeVisible()
+  await page.getByLabel('What it was for').fill('Winter camp')
+  await page.getByLabel('Why you are entering it for them').fill('Still pending on the old form')
+  await page.getByRole('button', { name: 'Submit for approval' }).click()
+
+  await expect(page).toHaveURL(/\/overtime\/[a-z0-9]+$/)
+  await expect(page.getByRole('list', { name: 'Dates' }).getByRole('listitem')).toHaveCount(2)
 })
 
 test('an hourly employee is not offered overtime and cannot log it', async ({ page }) => {

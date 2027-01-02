@@ -77,7 +77,12 @@ export async function compSince(employeeId: string, from: Date) {
     }),
     db.overtimeLog.findMany({
       where: { employeeId, status: 'PENDING', date: { gte: from } },
-      select: { id: true, date: true, minutes: true },
+      select: {
+        id: true,
+        date: true,
+        minutes: true,
+        days: { select: { date: true, minutes: true } },
+      },
     }),
   ])
 
@@ -91,11 +96,13 @@ export async function compSince(employeeId: string, from: Date) {
       minutes: e.minutes,
       label: how(e.sourceType),
     })),
-    ...pending.map((log) => ({
-      id: log.id,
-      date: log.date,
-      minutes: log.minutes,
-      label: 'Waiting for approval (time worked)',
-    })),
+    ...pending.flatMap((log) =>
+      (log.days.length > 0 ? log.days : [log]).map((day) => ({
+        id: `${log.id}-${day.date.toISOString()}`,
+        date: day.date,
+        minutes: day.minutes,
+        label: 'Waiting for approval',
+      })),
+    ),
   ].sort((a, b) => b.date.getTime() - a.date.getTime())
 }

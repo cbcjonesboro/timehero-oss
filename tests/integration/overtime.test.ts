@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from 'v
 
 import { addDays, benefitYearContaining, todayIn } from '@/lib/accrual/dates'
 import { db } from '@/lib/db'
+import { parseDuration } from '@/lib/duration'
 import { balanceAsOf } from '@/lib/ledger/balance'
 import {
   RequestError,
@@ -37,6 +38,7 @@ let original: {
   compLeaveTypeId: string | null
   compTimeMultiplierBps: number
   compExpiresAfterDays: number | null
+  minimumRequestIncrementMinutes: number
 }
 
 const iso = (date: Date) => date.toISOString().slice(0, 10)
@@ -69,7 +71,8 @@ async function chain(employeeId: string, approvers: Actor[]) {
 }
 
 function form(worked: string, date = iso(today), note = 'Easter services') {
-  return { date, worked, note }
+  const minutes = parseDuration(worked, { minutesPerDay: DAY }) ?? worked
+  return { days: [{ date, minutes }], note }
 }
 
 async function earned(logId: string) {
@@ -121,6 +124,7 @@ beforeAll(async () => {
     compLeaveTypeId: org.compLeaveTypeId,
     compTimeMultiplierBps: org.compTimeMultiplierBps,
     compExpiresAfterDays: org.compExpiresAfterDays,
+    minimumRequestIncrementMinutes: org.minimumRequestIncrementMinutes,
   }
   // Written against the church's 15-minute timesheet increment.
   expect(org.timesheetIncrementMinutes).toBe(15)
@@ -152,7 +156,13 @@ beforeAll(async () => {
 
   await db.orgSettings.update({
     where: { id: 1 },
-    data: { compLeaveTypeId: compTypeId, compTimeMultiplierBps: 10_000, compExpiresAfterDays: null },
+    // Comp is banked in the leave increment; these cases count in quarter hours.
+    data: {
+      compLeaveTypeId: compTypeId,
+      compTimeMultiplierBps: 10_000,
+      compExpiresAfterDays: null,
+      minimumRequestIncrementMinutes: 15,
+    },
   })
 })
 
@@ -506,13 +516,13 @@ describe('the approval chain', () => {
 })
 
 describe('what a log may record', () => {
-  it('is time worked in timesheet increments, not leave increments', async () => {
+  it('is banked in the leave increment', async () => {
     const worker = await person('increments')
 
     const odd = await refusal(submitOvertimeLog(worker, form('1h 10m')))
-    expect(odd.fieldErrors?.worked?.[0]).toMatch(/steps of 15 minutes/)
+    expect(odd.fieldErrors?.days?.[0]).toMatch(/steps of 15 minutes/)
 
-    await refusal(submitOvertimeLog(worker, form('0')))
+    await refusal(submitOvertimeLog(worker, form('0m')))
     await refusal(submitOvertimeLog(worker, form('soon')))
     await refusal(submitOvertimeLog(worker, form('25h')))
 
@@ -527,7 +537,7 @@ describe('what a log may record', () => {
     expect(noNote.fieldErrors?.note).toBeDefined()
 
     const future = await refusal(submitOvertimeLog(worker, form('1h', iso(addDays(today, 1)))))
-    expect(future.fieldErrors?.date).toBeDefined()
+    expect(future.fieldErrors?.days).toBeDefined()
 
     const yesterday = iso(addDays(today, -1))
     await submitOvertimeLog(worker, form('1h', yesterday))
@@ -540,7 +550,7 @@ describe('what a log may record', () => {
     const previousStart = benefitYearContaining(addDays(thisYear.start, -1), 1, 1).start
 
     const old = await refusal(submitOvertimeLog(worker, form('1h', iso(addDays(previousStart, -1)))))
-    expect(old.fieldErrors?.date).toBeDefined()
+    expect(old.fieldErrors?.days).toBeDefined()
   })
 
   it('is refused when overtime logging is switched off', async () => {
@@ -692,5 +702,55 @@ describe('a log approved after its benefit year has closed', () => {
 
     expect(await earned(id)).toEqual([])
     expect(await log(id)).toMatchObject({ status: 'APPROVED', earnedMinutes: 0 })
+  })
+})
+
+describe('one entry covering several dates', () => {
+  it('is approved once and banks each date', async () => {
+    const boss = await person('range-boss')
+    const worker = await person('range')
+    await chain(worker.id, [boss])
+    const dates = [addDays(today, -2), addDays(today, -1), today]
+    const inYear = dates.every((d) => d >= thisYear.start)
+
+    const { id } = await submitOvertimeLog(worker, {
+      days: [
+        { date: iso(dates[0]), minutes: DAY },
+        { date: iso(dates[1]), minutes: 0 },
+        { date: iso(dates[2]), minutes: 2 * DAY },
+      ],
+      note: 'Camp',
+    })
+    expect((await db.overtimeLog.findUniqueOrThrow({ where: { id } })).minutes).toBe(3 * DAY)
+    expect(await db.approvalStep.count({ where: { overtimeLogId: id } })).toBe(1)
+
+    // A date left at none is free; a covered one is not.
+    await refusal(submitOvertimeLog(worker, form('1d', iso(dates[2]))))
+
+    await decideOvertimeLog(boss, { logId: id, decision: 'APPROVE' })
+    // Early in January the first of these dates is in a closed year.
+    if (inYear) {
+      expect((await earned(id)).map((e) => [iso(e.effectiveDate), e.minutes])).toEqual([
+        [iso(dates[0]), DAY],
+        [iso(dates[2]), 2 * DAY],
+      ])
+    }
+    expect((await log(id)).earnedMinutes).toBeGreaterThan(0)
+  })
+
+  it('refuses the same date twice, more than two days a date, and nothing chosen', async () => {
+    const worker = await person('range-bad')
+    const day = iso(today)
+    await refusal(
+      submitOvertimeLog(worker, {
+        days: [
+          { date: day, minutes: DAY },
+          { date: day, minutes: DAY },
+        ],
+        note: 'x',
+      }),
+    )
+    await refusal(submitOvertimeLog(worker, form(`${3 * DAY}m`)))
+    await refusal(submitOvertimeLog(worker, { days: [{ date: day, minutes: 0 }], note: 'x' }))
   })
 })

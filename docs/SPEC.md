@@ -164,16 +164,18 @@ Policies may also set `maxBalanceMinutes` — an any-time ceiling that halts fur
 
 For **exempt (salaried) employees only** — see rule 4 in CLAUDE.md. Hourly staff are not offered overtime logging, and the server and database refuse it.
 
-1. Employee logs overtime worked: date + time worked + note, in timesheet increments (15 min), not leave increments. Someone who may act on everyone's records can enter it for another employee (their page → Bank comp time), with a reason; it goes through that employee's approval chain like their own.
+1. Employee asks to bank comp time: the date or dates, how much for each (in the leave increment, up to two days a date), and what it was for. Someone who may act on everyone's records can enter it for another employee (their page → Bank comp time), with a reason; it goes through that employee's approval chain like their own.
 2. It runs through the same approval chain as a leave request.
 3. On final approval, a `COMP_EARNED` entry is written against the Comp Time type at the org's configured multiplier (default 1.0), dated on the day worked. Which leave type receives it is an org setting; clearing it switches overtime logging off.
-4. Spending comp time is an ordinary leave request against the Comp Time type, so it follows the 240-minute leave increment. Odd remainders banked at 15-minute granularity are spendable via the stranded-balance exception above.
+4. Spending comp time is an ordinary leave request against the Comp Time type, so it follows the 240-minute leave increment. Odd remainders, from older entries or a multiplier, are spendable via the stranded-balance exception above.
 
 An employee may withdraw a log while it is pending. Only an administrator can cancel approved overtime, never their own and with a reason: the comp it banked is taken back with an adjustment.
 
 A log can be submitted for any day back to the start of the previous benefit year. One approved after the year it was worked in has closed banks only what that year's rollover would have kept: December overtime approved in January arrives with the December window's February expiry; November overtime approved in January banks nothing, exactly as if it had been approved on time and forfeited on 1 January. The log's page shows the approver what approval will bank before they decide.
 
 **My team** is a read-only view for approvers: the balances, time off and comp time of every active employee whose approval chain names them at any step. It appears in the menu only for someone in a chain, and it never shows request or overtime notes.
+
+**Banking** takes a date or a run of dates and how much comp time for each, in the leave increment, up to two days a date. The whole entry goes through the approval chain once. Only dates that have arrived can be banked.
 
 **Comp grants** (Administration → Comp grants, its own permission) give the same amount of comp time to chosen exempt staff for an event, with no approval chain. A grant can be entered up to a year ahead; nothing reaches the ledger until the event's date, when the daily accrual job posts it once per person. It can be changed or cancelled until then, and is corrected by ledger adjustment afterwards. Nobody can grant to themselves, and someone with a grant for a day cannot also log overtime for it.
 
