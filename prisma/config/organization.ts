@@ -80,6 +80,7 @@ export const organizationConfig = z
         annualMinutes: minutes,
         waitingPeriodDays: z.number().int().min(0),
         firstYearGrant: z.enum(FIRST_YEAR_GRANTS),
+        roundProratedToDays: z.boolean().default(false),
       }),
     ),
     rolloverRules: z.array(

@@ -557,6 +557,10 @@ model LeavePolicy {
 
   firstYearGrant FirstYearGrant @default(FULL_AFTER_WAITING)
 
+  /// Rounds a prorated first year to the nearest whole day of the employee's
+  /// own day length. No effect on monthly accrual.
+  roundProratedToDays Boolean @default(false)
+
   isActive Boolean @default(true)
 
   assignments  EmployeeLeavePolicy[]

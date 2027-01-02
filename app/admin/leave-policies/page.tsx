@@ -72,7 +72,8 @@ export default async function LeavePoliciesPage() {
                       ` · ceiling ${formatDuration(p.maxBalanceMinutes, { unit, minutesPerDay: 480 })}`}
                   </div>
                   <div className="text-xs text-muted">
-                    New hires: {FIRST_YEAR_LABELS[p.firstYearGrant].toLowerCase()} ·{' '}
+                    New hires: {FIRST_YEAR_LABELS[p.firstYearGrant].toLowerCase()}
+                    {p.firstYearGrant === 'PRORATE' && p.roundProratedToDays && ', whole days'} ·{' '}
                     {p._count.assignments}{' '}
                     {p._count.assignments === 1 ? 'employee' : 'employees'}
                   </div>

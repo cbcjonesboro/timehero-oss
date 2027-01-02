@@ -173,6 +173,7 @@ export function LeavePolicyFields({
     waitingPeriodDays: number
     maxBalanceMinutes: number | null
     firstYearGrant: string
+    roundProratedToDays: boolean
     isActive: boolean
   }
 }) {
@@ -283,6 +284,12 @@ export function LeavePolicyFields({
           ))}
         </select>
       </Field>
+
+      <Checkbox
+        name="roundProratedToDays"
+        label="Round a prorated amount to whole days (not used by monthly accrual)"
+        defaultChecked={defaults?.roundProratedToDays ?? false}
+      />
 
       <Checkbox name="isActive" label="Active" defaultChecked={defaults?.isActive ?? true} />
     </>
