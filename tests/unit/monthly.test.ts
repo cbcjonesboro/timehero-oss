@@ -24,6 +24,7 @@ const policy: PolicyInput = {
   maxBalanceMinutes: null,
   waitingPeriodDays: 0,
   firstYearGrant: 'FULL_AFTER_WAITING',
+  roundProratedToDays: false,
 }
 
 const row = (e: ProposedEntry): ExistingEntry => ({ ...e, id: e.periodKey ?? '' })

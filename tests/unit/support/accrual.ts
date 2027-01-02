@@ -49,6 +49,7 @@ export function policy(overrides: Partial<PolicyInput> = {}): PolicyInput {
     maxBalanceMinutes: null,
     waitingPeriodDays: 0,
     firstYearGrant: 'FULL_AFTER_WAITING',
+    roundProratedToDays: false,
     ...overrides,
   }
 }

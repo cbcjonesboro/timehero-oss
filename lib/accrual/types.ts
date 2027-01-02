@@ -53,6 +53,8 @@ export type PolicyInput = {
   maxBalanceMinutes: number | null
   waitingPeriodDays: number
   firstYearGrant: FirstYearGrant
+  /** Rounds a prorated first year to the employee's nearest whole day. */
+  roundProratedToDays: boolean
 }
 
 /** The parts of a `LeaveType` that affect what survives a year boundary. */

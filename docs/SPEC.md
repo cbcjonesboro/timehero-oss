@@ -100,6 +100,8 @@ A policy's `firstYearGrant` setting decides what someone gets in their hire year
 
 A single formula covers everyone: the grant lands on `max(benefit year start, hireDate + waitingPeriodDays)`, once per benefit year. Existing staff are granted on January 1 because their waiting period is long past. A March 1 hire is granted on June 29. A November 1 hire's waiting period ends the following March, so they receive nothing in the hire year and a full allotment dated March 1 — not January 1 — which is what "120 days after your start date" actually means.
 
+A prorated policy may also round the amount to the nearest whole day of the employee's own day length.
+
 Changing 120 to any other number, or switching a policy to proration, is an admin settings edit with no code change.
 
 ### Logo

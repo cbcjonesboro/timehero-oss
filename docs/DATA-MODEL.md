@@ -76,7 +76,7 @@ See `docs/AUTH-PLAN.md` for how these fit together.
 
 **LeaveType** — `code` (PTO | SICK | COMP | custom), `name`, `isPaid`, `requiresApproval`, `allowsNegativeBalance`, `countsTowardRollover`, `accruableBy` (ALL | HOURLY_ONLY | EXEMPT_ONLY), `colorHex`, `isActive`.
 
-**LeavePolicy** — `leaveTypeId`, `name`, `method` (ANNUAL_LUMP | PER_PAY_PERIOD), `annualMinutes` (Int), `maxBalanceMinutes` (Int, nullable), `waitingPeriodDays` (Int, default 0), `firstYearGrant` (PRORATE | FULL_AFTER_WAITING | NONE), `isActive`.
+**LeavePolicy** — `leaveTypeId`, `name`, `method` (ANNUAL_LUMP | PER_PAY_PERIOD), `annualMinutes` (Int), `maxBalanceMinutes` (Int, nullable), `waitingPeriodDays` (Int, default 0), `firstYearGrant` (PRORATE | FULL_AFTER_WAITING | NONE), `roundProratedToDays` (Bool, default false), `isActive`.
 
 > `firstYearGrant` encodes what a new hire gets. `FULL_AFTER_WAITING` with `waitingPeriodDays = 120` is our rule: the complete annual allotment, not a prorated slice, once the waiting period ends. `PRORATE` gives a share based on the remainder of the year. See "Lump grant date" below.
 
@@ -240,7 +240,7 @@ One formula covers every case. An existing employee gets their allotment on Janu
 The amount depends on `firstYearGrant`, and only in the benefit year containing the grant date when that date was pushed by a waiting period:
 
 - `FULL_AFTER_WAITING` → the entire `annualMinutes`
-- `PRORATE` → `round(annualMinutes × remainingDaysInYear ÷ daysInYear)`
+- `PRORATE` → `round(annualMinutes × remainingDaysInYear ÷ daysInYear)`; with `roundProratedToDays`, then to the nearest whole day of the employee's `standardMinutesPerDay`, never above `annualMinutes` (not used by `MONTHLY`)
 - `NONE` → nothing until the next benefit year starts
 
 ## Lots and expiry

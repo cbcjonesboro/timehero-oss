@@ -134,6 +134,7 @@ const ASSIGNMENT_SELECT = {
       maxBalanceMinutes: true,
       waitingPeriodDays: true,
       firstYearGrant: true,
+      roundProratedToDays: true,
       isActive: true,
       leaveType: {
         select: {
@@ -174,6 +175,7 @@ function toPolicyInForce(
       maxBalanceMinutes: policy.maxBalanceMinutes,
       waitingPeriodDays: policy.waitingPeriodDays,
       firstYearGrant: policy.firstYearGrant,
+      roundProratedToDays: policy.roundProratedToDays,
     },
     leaveType: {
       id: leaveType.id,

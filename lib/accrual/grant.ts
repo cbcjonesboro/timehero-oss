@@ -68,7 +68,13 @@ export function entitlementForYear(
   if (employee.terminationDate && !isOnOrAfter(employee.terminationDate, date)) return null
 
   const deferred = isOnOrAfter(date, addDays(benefitYear.start, 1))
-  const minutes = entitlementMinutes(policy, benefitYear, date, deferred)
+  const minutes = entitlementMinutes(
+    policy,
+    benefitYear,
+    date,
+    deferred,
+    employee.standardMinutesPerDay,
+  )
   if (minutes <= 0) return null
 
   return { date, minutes, deferred }
@@ -79,6 +85,7 @@ function entitlementMinutes(
   benefitYear: BenefitYear,
   date: Date,
   deferred: boolean,
+  minutesPerDay: number,
 ): number {
   // An employee who was eligible from the first day of the year gets the whole
   // allotment whatever `firstYearGrant` says — it only describes a first year.
@@ -91,7 +98,13 @@ function entitlementMinutes(
     case 'PRORATE': {
       const remaining = inclusiveDays(date, benefitYear.end)
       const total = inclusiveDays(benefitYear.start, benefitYear.end)
-      return Math.round((policy.annualMinutes * remaining) / total)
+      const share = Math.round((policy.annualMinutes * remaining) / total)
+      // A monthly policy earns by the month and only reads this to learn
+      // whether anything is due, so rounding to zero must not stop it.
+      if (!policy.roundProratedToDays || policy.method === 'MONTHLY') return share
+      const wholeDays = Math.round(share / minutesPerDay) * minutesPerDay
+      // Never more than a full year.
+      return Math.min(wholeDays, policy.annualMinutes)
     }
 
     case 'NONE':

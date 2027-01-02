@@ -178,3 +178,39 @@ describe('grantLump — other guards', () => {
     ).toBe(true)
   })
 })
+
+describe('grantLump — prorating to whole days', () => {
+  // Hired 17 October 2026 with a 180-day wait: eligible 15 April 2027, which
+  // leaves 261 of the 365 days.
+  const autumnHire = employee({ hireDate: new Date('2026-10-17') })
+  const prorated = (annualMinutes: number, roundProratedToDays: boolean) =>
+    policy({ annualMinutes, waitingPeriodDays: 180, firstYearGrant: 'PRORATE', roundProratedToDays })
+
+  it('leaves the exact share when rounding is off', () => {
+    expect(grantLump(autumnHire, prorated(4800, false), calendarYear(2027))?.minutes).toBe(3432)
+  })
+
+  it('rounds ten days to seven and one day to one', () => {
+    const vacation = grantLump(autumnHire, prorated(4800, true), calendarYear(2027))
+    expect(vacation?.minutes).toBe(3360)
+    expect(vacation?.effectiveDate).toEqual(new Date('2027-04-15'))
+    expect(grantLump(autumnHire, prorated(480, true), calendarYear(2027))?.minutes).toBe(480)
+  })
+
+  it('uses the length of the employee’s own day', () => {
+    const halfDays = employee({ hireDate: new Date('2026-10-17'), standardMinutesPerDay: 240 })
+    // 3432 minutes is 14.3 four-hour days.
+    expect(grantLump(halfDays, prorated(4800, true), calendarYear(2027))?.minutes).toBe(3360)
+  })
+
+  it('grants nothing when the share rounds to no days', () => {
+    // A December start leaves too little of one day to round up.
+    const december = employee({ hireDate: new Date('2027-12-01') })
+    const oneDay = policy({ annualMinutes: 480, firstYearGrant: 'PRORATE', roundProratedToDays: true })
+    expect(grantLump(december, oneDay, calendarYear(2027))).toBeNull()
+  })
+
+  it('does not touch someone past their first year', () => {
+    expect(grantLump(autumnHire, prorated(4800, true), calendarYear(2028))?.minutes).toBe(4800)
+  })
+})

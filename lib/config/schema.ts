@@ -234,6 +234,7 @@ export const leavePolicyInput = z
       .min(0)
       .max(730, 'A waiting period over two years is almost certainly a mistake.'),
     firstYearGrant: z.enum(FIRST_YEAR_GRANTS),
+    roundProratedToDays: checkbox,
     isActive: checkbox,
   })
   .refine((v) => v.maxBalanceMinutes === null || v.maxBalanceMinutes >= v.annualMinutes, {

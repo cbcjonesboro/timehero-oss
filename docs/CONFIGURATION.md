@@ -133,6 +133,7 @@ administrator.
 | `annualMinutes` | The year's allotment. 4800 is 10 days of 480 minutes |
 | `waitingPeriodDays` | Days after the hire date before the first grant |
 | `firstYearGrant` | In the hire year: `FULL_AFTER_WAITING` (the full allotment once the waiting period ends), `PRORATE`, or `NONE` |
+| `roundProratedToDays` | Optional, default `false`: rounds a prorated amount to the nearest whole day. Not used by monthly accrual |
 
 A type with no policy, such as comp time, is only ever earned.
 
