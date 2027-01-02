@@ -74,6 +74,7 @@ export default async function SettingsPage() {
               <select
                 id="benefitYearStartMonth"
                 name="benefitYearStartMonth"
+                key={settings?.benefitYearStartMonth ?? 1}
                 defaultValue={settings?.benefitYearStartMonth ?? 1}
                 className="th-input"
               >
@@ -164,6 +165,7 @@ export default async function SettingsPage() {
             <select
               id="displayUnit"
               name="displayUnit"
+              key={settings?.displayUnit ?? 'DAYS'}
               defaultValue={settings?.displayUnit ?? 'DAYS'}
               className="th-input"
             >
@@ -239,6 +241,7 @@ export default async function SettingsPage() {
             <select
               id="workweekStartDay"
               name="workweekStartDay"
+              key={settings?.workweekStartDay ?? 7}
               defaultValue={settings?.workweekStartDay ?? 7}
               className="th-input"
             >
@@ -258,6 +261,7 @@ export default async function SettingsPage() {
             <select
               id="compLeaveTypeId"
               name="compLeaveTypeId"
+              key={settings?.compLeaveTypeId ?? ''}
               defaultValue={settings?.compLeaveTypeId ?? ''}
               className="th-input"
             >

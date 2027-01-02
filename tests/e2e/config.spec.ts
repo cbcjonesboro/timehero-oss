@@ -208,4 +208,26 @@ test.describe('configuration editing', () => {
 
     await expect(page.locator('body')).toContainText('ends before it starts')
   })
+
+  test('a dropdown keeps the saved choice after saving', async ({ page }) => {
+    const name = `Dropdown ${Date.now()}`
+    await page.goto('/admin/leave-policies')
+    await page.getByLabel('Policy name').fill(name)
+    await page.getByLabel('Annual allotment (minutes)').fill('480')
+    await page.getByLabel('Waiting period (days)').fill('0')
+    await page.getByRole('button', { name: 'Add policy' }).click()
+    await page.getByRole('link', { name: new RegExp(`Edit .*${name}`) }).click()
+
+    // The list has an add form with the same labels, so wait for the edit page.
+    await expect(page.getByRole('heading', { name: new RegExp(`Edit .*${name}`) })).toBeVisible()
+    const newHire = page.getByLabel('What a new hire receives')
+    for (const choice of ['PRORATE', 'FULL_AFTER_WAITING']) {
+      await newHire.selectOption(choice)
+      await page.getByRole('button', { name: 'Save changes' }).click()
+      await expect(page.getByText('Saved.')).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Save changes' })).toBeEnabled()
+      await page.waitForTimeout(500)
+      await expect(newHire).toHaveValue(choice)
+    }
+  })
 })

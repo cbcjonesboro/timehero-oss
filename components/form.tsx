@@ -18,6 +18,8 @@ const FieldErrorContext = createContext<Record<string, string[]>>({})
  * than an onSubmit handler, so the browser submits natively if hydration
  * hasn't finished.
  */
+// React resets a form after its action. A `<select defaultValue>` inside one
+// needs `key={defaultValue}`, or it falls back to the choice it first showed.
 export function ConfigForm({
   action,
   children,

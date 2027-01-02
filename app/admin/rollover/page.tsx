@@ -123,6 +123,7 @@ export default async function RolloverPage() {
                 <select
                   id="capBasis"
                   name="capBasis"
+                  key={type.rolloverRule?.capBasis ?? 'NONE'}
                   defaultValue={type.rolloverRule?.capBasis ?? 'NONE'}
                   className="th-input"
                 >
