@@ -113,6 +113,10 @@ export const orgSettingsInput = z.preprocess(
         .trim()
         .optional()
         .transform((v) => (v ? v : null)),
+      compBankingHint: z.preprocess(
+        (v) => (typeof v === 'string' && v.trim() ? v.trim() : null),
+        z.string().max(300, 'Keep the note under 300 characters.').nullable(),
+      ),
       /// Blank means banked comp never expires on its own.
       compExpiresAfterDays: z.preprocess(
         (v) => (v === undefined || v === null || (typeof v === 'string' && v.trim() === '') ? null : v),

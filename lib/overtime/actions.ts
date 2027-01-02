@@ -70,7 +70,7 @@ export async function submitOvertime(
   let id: string
   try {
     const actor = await currentActor()
-    ;({ id } = await submitOvertimeLog(actor, Object.fromEntries(formData)))
+    ;({ id } = await submitOvertimeLog(actor, overtimeValues(formData)))
     revalidateOvertime()
   } catch (error) {
     return handle(error)
@@ -90,12 +90,20 @@ export async function recordOvertime(
   try {
     const actor = await currentActor()
     const onBehalf = parse(overtimeOnBehalfInput, formData)
-    ;({ id } = await submitOvertimeLog(actor, Object.fromEntries(formData), onBehalf))
+    ;({ id } = await submitOvertimeLog(actor, overtimeValues(formData), onBehalf))
     revalidateOvertime()
   } catch (error) {
     return handle(error)
   }
   redirect(`/overtime/${id}`)
+}
+
+/** The form names each date's choice `day.YYYY-MM-DD`, as the leave form does. */
+function overtimeValues(formData: FormData) {
+  const days = [...formData]
+    .filter(([key]) => key.startsWith('day.'))
+    .map(([key, value]) => ({ date: key.slice(4), minutes: value }))
+  return { days, note: formData.get('note') }
 }
 
 function decide(decision: 'APPROVE' | 'DENY') {

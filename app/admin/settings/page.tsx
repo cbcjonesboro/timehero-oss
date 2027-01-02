@@ -271,6 +271,20 @@ export default async function SettingsPage() {
           </Field>
 
           <Field
+            label="Note on the Bank comp time page"
+            name="compBankingHint"
+            hint="Shown to anyone banking comp time, for example which events count double. Leave blank for none."
+          >
+            <input
+              id="compBankingHint"
+              name="compBankingHint"
+              maxLength={300}
+              defaultValue={settings?.compBankingHint ?? ''}
+              className="th-input"
+            />
+          </Field>
+
+          <Field
             label="Banked comp expires after (days)"
             name="compExpiresAfterDays"
             hint="Counted from the day the overtime was worked. Leave blank for no expiry of its own — the rollover rule and carryover windows for the type still apply."

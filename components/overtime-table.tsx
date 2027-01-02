@@ -2,16 +2,15 @@ import Link from 'next/link'
 
 import { ChainPosition, ReviewLink, StatusBadge, UndoLink } from '@/components/request-table'
 import { formatDuration, type DisplayUnit } from '@/lib/duration'
-import type { OvertimeListItem } from '@/lib/overtime/queries'
-import { formatLeaveDate } from '@/lib/requests/format'
+import { datesOf, type OvertimeListItem } from '@/lib/overtime/queries'
+import { formatDateSpan } from '@/lib/requests/format'
 
 /**
  * A list of overtime logs, laid out like `RequestTable`: a table from the
  * small breakpoint up, a card per log below it.
  *
- * Time worked is always shown in hours and minutes, whatever the org's
- * display unit — it is time on a clock, not leave. What was banked follows
- * the display unit, because it is now a leave balance.
+ * What was asked for is shown in days and hours; what was banked follows the
+ * org's display unit, because it is now a leave balance.
  */
 export function OvertimeTable({
   logs,
@@ -52,12 +51,12 @@ export function OvertimeTable({
                       {l.employee.firstName} {l.employee.lastName}
                     </p>
                   )}
-                  <p className="text-sm">{formatLeaveDate(l.date)}</p>
+                  <p className="text-sm">{formatDateSpan(datesOf(l))}</p>
                 </div>
                 <StatusBadge status={l.status} />
               </div>
               <div className="flex items-center justify-between gap-3 text-sm">
-                <span>Worked {worked(l)}</span>
+                <span>Comp time {worked(l)}</span>
                 {l.earnedMinutes !== null && <span className="tabular-nums">Banked {banked(l)}</span>}
               </div>
               <ChainPosition request={l} />
@@ -77,8 +76,8 @@ export function OvertimeTable({
           <thead className="text-left text-xs uppercase tracking-wide text-muted">
             <tr>
               {showEmployee && <th className="py-2 pr-4 font-medium">Employee</th>}
-              <th className="py-2 pr-4 font-medium">Date worked</th>
-              <th className="py-2 pr-4 text-right font-medium">Worked</th>
+              <th className="py-2 pr-4 font-medium">Date(s)</th>
+              <th className="py-2 pr-4 text-right font-medium">Requested</th>
               <th className="py-2 pr-4 text-right font-medium">Banked</th>
               <th className="py-2 pr-4 font-medium">Status</th>
               <th className="py-2 font-medium">Approval</th>
@@ -104,7 +103,7 @@ export function OvertimeTable({
                 )}
                 <td className="py-2 pr-4">
                   <Link href={`/overtime/${l.id}`} className="underline-offset-2 hover:underline">
-                    {formatLeaveDate(l.date)}
+                    {formatDateSpan(datesOf(l))}
                   </Link>
                 </td>
                 <td className="py-2 pr-4 text-right tabular-nums whitespace-nowrap">{worked(l)}</td>

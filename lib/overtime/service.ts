@@ -21,7 +21,7 @@ import type { Prisma } from '@prisma/client'
 
 import { writeAudit } from '@/lib/audit'
 import { notifyCancelled, notifyResolved, notifyStepWaiting } from '@/lib/notifications/events'
-import { OVERTIME_SOURCE, planCompEarned, type CompPlan } from '@/lib/accrual/comp'
+import { OVERTIME_SOURCE, planCompDays, type CompPlan } from '@/lib/accrual/comp'
 import { addDays, benefitYearContaining, toUtcDay, todayIn } from '@/lib/accrual/dates'
 import { db } from '@/lib/db'
 import { entriesFor, writeEntries } from '@/lib/ledger/entries'
@@ -176,48 +176,56 @@ export async function submitOvertimeLog(
     }
 
     const parsed = overtimeLogInput({
-      incrementMinutes: org.timesheetIncrementMinutes,
+      incrementMinutes: org.minimumRequestIncrementMinutes,
       minutesPerDay: employee.standardMinutesPerDay,
     }).safeParse(values)
     if (!parsed.success) {
       throw new RequestError('Please correct the errors below.', parsed.error.flatten().fieldErrors)
     }
 
-    const { worked: minutes, note } = parsed.data
-    const date = isoToDate(parsed.data.date)
+    const { note } = parsed.data
+    const days = parsed.data.days.map((d) => ({ date: isoToDate(d.date), minutes: d.minutes }))
+    const dates = days.map((d) => d.date)
+    const minutes = days.reduce((sum, d) => sum + d.minutes, 0)
     const today = todayIn(org.timezone)
     const { previous } = years(org, today)
 
-    if (toUtcDay(date) > toUtcDay(today)) {
-      throw new RequestError('Overtime can only be logged once it has been worked.', {
-        date: ['Choose today or an earlier date.'],
+    if (dates.some((date) => toUtcDay(date) > toUtcDay(today))) {
+      throw new RequestError('Comp time can only be banked once the date has arrived.', {
+        days: ['Choose today or earlier dates.'],
       })
     }
     // Anything older has been through two rollovers and could bank nothing.
-    if (toUtcDay(date) < toUtcDay(previous.start)) {
-      throw new RequestError(`Overtime can be logged back to ${iso(previous.start)}.`, {
-        date: [`Choose a date on or after ${iso(previous.start)}.`],
+    if (dates.some((date) => toUtcDay(date) < toUtcDay(previous.start))) {
+      throw new RequestError(`Comp time can be banked back to ${iso(previous.start)}.`, {
+        days: [`Choose dates on or after ${iso(previous.start)}.`],
       })
     }
 
     const clash = await tx.overtimeLog.findFirst({
-      where: { employeeId, date, status: { in: ['PENDING', 'APPROVED'] } },
+      where: {
+        employeeId,
+        status: { in: ['PENDING', 'APPROVED'] },
+        // `date` as well: a log written by an earlier release has no day rows.
+        OR: [{ date: { in: dates } }, { days: { some: { date: { in: dates } } } }],
+      },
       select: { id: true },
     })
     if (clash) {
-      throw new RequestError(`${onBehalf ? 'This employee has' : 'You have'} already logged overtime for that day.`, {
-        date: ['Cancel the earlier log first, or add the time to it in a new log for one day.'],
-      })
+      throw new RequestError(
+        `${onBehalf ? 'This employee has' : 'You have'} already logged comp time for one of those days.`,
+        { days: ['Cancel the earlier entry first, or leave that date out.'] },
+      )
     }
 
     const granted = await tx.compGrantRecipient.findFirst({
-      where: { employeeId, grant: { date, cancelledAt: null } },
+      where: { employeeId, grant: { date: { in: dates }, cancelledAt: null } },
       select: { grant: { select: { name: true } } },
     })
     if (granted) {
       throw new RequestError(
-        `Comp time for ${granted.grant.name} on that day is already being given by an administrator.`,
-        { date: ['There is a comp grant for this day.'] },
+        `Comp time for ${granted.grant.name} is already being given by an administrator.`,
+        { days: ['There is a comp grant for one of these days.'] },
       )
     }
 
@@ -231,10 +239,11 @@ export async function submitOvertimeLog(
     const log = await tx.overtimeLog.create({
       data: {
         employeeId,
-        date,
+        date: dates[0],
         minutes,
         note,
         submittedAt: now,
+        days: { create: days },
         steps: {
           create: steps.map((s) => ({
             step: s.step,
@@ -253,7 +262,13 @@ export async function submitOvertimeLog(
         action: onBehalf ? 'overtimeLog.override.submit' : 'overtimeLog.submit',
         entityType: 'OvertimeLog',
         entityId: log.id,
-        after: { employeeId, date: iso(date), minutes, status: 'PENDING', steps },
+        after: {
+          employeeId,
+          days: parsed.data.days,
+          minutes,
+          status: 'PENDING',
+          steps,
+        },
         reason: onBehalf?.reason,
       },
       tx,
@@ -302,8 +317,16 @@ export async function compPlanFor(
   const today = todayIn(org.timezone)
   const { current, previous } = years(org, today)
 
-  return planCompEarned({
-    log,
+  const days = await client.overtimeLogDay.findMany({
+    where: { overtimeLogId: log.id },
+    select: { date: true, minutes: true },
+    orderBy: { date: 'asc' },
+  })
+
+  return planCompDays({
+    log: { id: log.id, employeeId: log.employeeId },
+    // A log written by an earlier release is its one day.
+    days: days.length > 0 ? days : [{ date: log.date, minutes: log.minutes }],
     leaveTypeId: type.id,
     multiplierBps: org.compTimeMultiplierBps,
     expiresAfterDays: org.compExpiresAfterDays,

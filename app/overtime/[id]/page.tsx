@@ -15,10 +15,10 @@ import {
   overrideSkipOvertimeStep,
   rerouteOvertime,
 } from '@/lib/overtime/actions'
-import { canViewOvertime, overtimeDetail } from '@/lib/overtime/queries'
+import { canViewOvertime, datesOf, overtimeDetail } from '@/lib/overtime/queries'
 import { compPlanFor } from '@/lib/overtime/service'
 import { currentStep, mayDecide } from '@/lib/requests/chain'
-import { STEP_STATUS_LABEL, formatLeaveDate, formatTimestamp } from '@/lib/requests/format'
+import { STEP_STATUS_LABEL, formatDateSpan, formatLeaveDate, formatTimestamp } from '@/lib/requests/format'
 import { can } from '@/lib/permissions'
 
 export const metadata = { title: 'Comp time · TimeHero' }
@@ -97,7 +97,7 @@ export default async function OvertimeLogPage({ params }: PageProps<'/overtime/[
           <StatusBadge status={log.status} />
         </div>
         <p className="text-sm">
-          {formatLeaveDate(log.date)} · worked <span className="font-medium">{clock(log.minutes)}</span>
+          {formatDateSpan(datesOf(log))} · comp time <span className="font-medium">{clock(log.minutes)}</span>
           {log.earnedMinutes !== null && log.multiplierBps !== null && (
             <>
               {' '}
@@ -111,6 +111,16 @@ export default async function OvertimeLogPage({ params }: PageProps<'/overtime/[
           {log.resolvedAt &&
             ` · ${log.status.toLowerCase()} ${formatTimestamp(log.resolvedAt, org.timezone)}`}
         </p>
+        {log.days.length > 1 && (
+          <ul aria-label="Dates" className="th-card divide-y divide-border">
+            {log.days.map((d) => (
+              <li key={d.date.toISOString()} className="flex justify-between gap-4 px-3 py-1.5 text-sm">
+                <span>{formatLeaveDate(d.date)}</span>
+                <span className="tabular-nums">{clock(d.minutes)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
         <p className="th-card p-3 text-sm">{log.note}</p>
       </div>
 

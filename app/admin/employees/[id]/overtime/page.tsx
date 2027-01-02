@@ -1,12 +1,15 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
+import { CompTimeFields } from '@/components/comp-time-fields'
 import { ConfigForm, Field, SubmitButton } from '@/components/form'
 import { addDays, benefitYearContaining, todayIn } from '@/lib/accrual/dates'
 import { requirePermission } from '@/lib/authz'
 import { db } from '@/lib/db'
+import { incrementOptions } from '@/lib/duration'
 import { orgSettingsOrThrow } from '@/lib/ledger/policies'
 import { recordOvertime } from '@/lib/overtime/actions'
+import { MAX_DATES, MAX_DAYS_PER_DATE } from '@/lib/overtime/schema'
 import { overtimeAvailability } from '@/lib/overtime/service'
 
 export const metadata = { title: 'Bank comp time · TimeHero' }
@@ -25,7 +28,14 @@ export default async function RecordOvertimePage({
 
   const employee = await db.employee.findUnique({
     where: { id },
-    select: { id: true, firstName: true, lastName: true, isActive: true, employmentType: true },
+    select: {
+      id: true,
+      firstName: true,
+      lastName: true,
+      isActive: true,
+      employmentType: true,
+      standardMinutesPerDay: true,
+    },
   })
   if (!employee || !employee.isActive || employee.id === admin.id) notFound()
 
@@ -60,24 +70,18 @@ export default async function RecordOvertimePage({
       {availability.ok && (
         <ConfigForm action={recordOvertime}>
           <input type="hidden" name="employeeId" value={employee.id} />
-          <Field label="Date worked" name="date">
-            <input
-              id="date"
-              name="date"
-              type="date"
-              required
-              min={iso(earliest)}
-              max={iso(today)}
-              className="th-input"
-            />
-          </Field>
-          <Field
-            label="Time worked beyond their normal hours"
-            name="worked"
-            hint={`For example 2h 15m, or 1d. In steps of ${org.timesheetIncrementMinutes} minutes.`}
-          >
-            <input id="worked" name="worked" required className="th-input" autoComplete="off" />
-          </Field>
+          <CompTimeFields
+            options={incrementOptions({
+              incrementMinutes: org.minimumRequestIncrementMinutes,
+              minutesPerDay: employee.standardMinutesPerDay,
+              maxMinutes: MAX_DAYS_PER_DATE * employee.standardMinutesPerDay,
+            })}
+            minutesPerDay={employee.standardMinutesPerDay}
+            earliest={iso(earliest)}
+            today={iso(today)}
+            maxDates={MAX_DATES}
+            hint={org.compBankingHint}
+          />
           <Field label="What it was for" name="note">
             <textarea id="note" name="note" required maxLength={500} rows={3} className="th-input" />
           </Field>

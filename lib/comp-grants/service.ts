@@ -87,7 +87,10 @@ async function checkRecipients(tx: Tx, employeeIds: string[], date: Date, grantI
       firstName: true,
       lastName: true,
       overtimeLogs: {
-        where: { date, status: { in: ['PENDING', 'APPROVED'] } },
+        where: {
+          status: { in: ['PENDING', 'APPROVED'] },
+          OR: [{ date }, { days: { some: { date } } }],
+        },
         select: { id: true },
       },
       compGrants: {
